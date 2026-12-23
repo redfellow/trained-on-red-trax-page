@@ -744,14 +744,51 @@ singularity(d,m,p){
  d.put('stick',T.x,T.y,{w:T.w,turn:m.still?0:.02*beat});
  d.put('screen',S.x,S.y,{w:S.w,alpha:m.still?1:.80+.12*rnd(floor(m.b*2)*3.1)*(1-beat)+.20*beat});
 },
-// No up and no down: he floats through it, and on the nearest screens the mark turns with every word
+// Under one blanket at the same party. The nearest leans further in with every bar, the shouter jumps on the kick, the one between them shakes with laughter
+'singularity-blanket'(d,m,p){
+ const c=m.clock,A=p['boy-1'],B=p['boy-2'],C=p['boy-3'],S=p['screen-1'],beat=m.still?0:m.kick*m.pulse*(.4+.6*m.life),shot=m.still?0:rnd(floor(m.b*2)*7.7)>.45?exp(-(m.b*2-floor(m.b*2))*4):0;
+ d.put('boy-1',A.x,A.y-3.5*beat,{w:A.w,turn:m.still?0:-.018*beat+.012*sin(c*.9),behind:'R'});
+ d.put('boy-2',B.x,B.y+(m.still?0:1.2*sin(c*11)*max(0,sin(c*.8))),{w:B.w,turn:m.still?0:.014*sin(c*.63+2)+.008*beat,behind:'G'});
+ d.put('boy-3',C.x,C.y,{w:C.w,turn:m.still?0:-.010-.008*sin(c*.41)-.006*beat,behind:'B'});
+ d.put('screen-1',S.x,S.y,{w:S.w,alpha:m.still?1:.86+.14*shot});
+ if(shot>.02)d.put('screen-1',S.x,S.y,{w:S.w,glow:true,alpha:.38*shot});
+},
+// No up and no down: he floats through it, and on the nearest screens the mark turns with every word.
+// The hall holds still until the machine speaks. Then it comes loose as one side of a cube, as in the old demos: every beat turns it a notch
 'singularity-tunnel'(d,m,p){
  const c=m.clock,{turn}=spoken(m),M=p.man,O=p.point,G=p.gamers,beat=m.still?0:m.kick*m.pulse*(.4+.6*m.life);
  for(const k of p.marks)wheel(d,'mark',k.quad,turn,{behind:'R'},1+.05*beat);
  d.put('point',O.x,O.y,{w:O.w*(1+.10*beat),alpha:m.still?1:.82+.18*beat});
  if(beat>.02)d.put('point',O.x,O.y,{w:O.w*1.5,glow:true,alpha:.35*beat});
- d.put('man',M.x+(m.still?0:7*sin(c*.37)),M.y+(m.still?0:11*sin(c*.61)),{w:M.w,turn:m.still?0:.030*sin(c*.43+1)});
- d.put('gamers',G.x,G.y+(m.still?0:3*beat),{w:G.w});
+ const start=(m.lines.find(l=>/^Artificial/.test(l.x))?.t??1e9)-.07,since=m.still?-1:m.t-start,go=ease(since/1.9),loose=since>0;
+ if(loose){
+  d.quad('back',[[0,0],[d.W,0],[0,d.H],[d.W,d.H]],{flat:true,tint:[0,0,0],alpha:ease(since/.9),near:.02});
+  // A side shows the painting from its vanishing point outwards. At first the cube stands exactly where the painting is
+  const X=O.x,Y=O.y,S=400,from=275,far=3.2*from,h=mix(from,205,go)*(1+.055*beat*go),x0=mix(X,1075,go),y0=mix(Y,500,go);
+  // Beats since the start: each one snaps and then drifts on into the next
+  const n0=m.b-Math.round(m.b-since*2.154),n=max(0,n0),step=floor(n)+.62*(1-exp(-(n-floor(n))*5))+.38*(n-floor(n)),r=step*PI/8*ease(since/.5);
+  const tilt=go*(.42*sin(step*PI/16)+.12),roll=go*.22*sin(step*PI/12);
+  const spin=([x,y,z])=>{
+   let u=x*cos(r)+z*sin(r),w=-x*sin(r)+z*cos(r),v=y*cos(tilt)-w*sin(tilt);w=y*sin(tilt)+w*cos(tilt);
+   return [u*cos(roll)-v*sin(roll),u*sin(roll)+v*cos(roll),w];
+  };
+  const seen=q=>{const [x,y,z]=spin(q),k=far/(far+z*h);return [x0+x*h*k,y0+y*h*k]};
+  // Each side by its own right, down and outwards; z grows away from us
+  for(const [R,D,N] of [[[1,0,0],[0,1,0],[0,0,-1]],[[0,0,1],[0,1,0],[1,0,0]],[[-1,0,0],[0,1,0],[0,0,1]],[[0,0,-1],[0,1,0],[-1,0,0]],[[1,0,0],[0,0,-1],[0,-1,0]],[[1,0,0],[0,0,1],[0,1,0]]]){
+   const at=(u,v)=>seen([0,1,2].map(i=>N[i]+u*R[i]+v*D[i])),q=[at(-1,-1),at(1,-1),at(-1,1),at(1,1)];
+   if((q[1][0]-q[0][0])*(q[2][1]-q[0][1])-(q[1][1]-q[0][1])*(q[2][0]-q[0][0])<=1)continue; // turned away
+   const face=max(0,-spin(N)[2]),light=mix(1,.42+.95*face+.3*beat,go),tint=[light,light,light];
+   d.quad('back',q,{frame:[(X-S)/d.W,(Y-S)/d.H,(X+S)/d.W,(Y+S)/d.H],tint,near:.5});
+   for(const k of p.marks){
+    const in_=k.quad.map(([x,y])=>[(x-X)/S,(y-Y)/S]);if(in_.some(e=>max(abs(e[0]),abs(e[1]))>1))continue;
+    wheel(d,'mark',in_.map(e=>at(...e)),turn,{tint},1+.05*beat);
+   }
+   const e=O.w/2/S,glow=[at(-e,-e),at(e,-e),at(-e,e),at(e,e)];
+   d.quad('point',glow,{alpha:.85*light});if(beat>.02)d.quad('point',glow,{glow:true,alpha:.4*beat*light});
+  }
+ }
+ d.put('man',M.x+go*150+(m.still?0:7*sin(c*.37)),M.y+go*30+(m.still?0:11*sin(c*.61)),{w:M.w*(1-.22*go),turn:m.still?0:.030*sin(c*.43+1)});
+ if(go<1)d.put('gamers',G.x,G.y+(m.still?0:3*beat)+go*260,{w:G.w,alpha:1-go});
 },
 // Five in the morning. The people breathe, each at a pace of their own; the machines are wide awake
 'singularity-morning'(d,m,p){

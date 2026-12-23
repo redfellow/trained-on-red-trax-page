@@ -69,7 +69,7 @@ first:[[/^Of course I do/,"first-station"],[/^My favourite tradition/],[/^You he
 path:[[/^Did I tell you about/,"path-fishing"],[/^Textbook social/],[/^The group chat/,"path-photos"],[/^So I asked the machine/,"path-archive"],[/^He makes you pay/,"path-doors"],[/^Back me up here/]],
 voice:[[/^How do I get home/,"voice-detour"],[/^What happened in that/,"voice-square"],[/^Lose your voice/,"voice-ribbon"],[/^Across the border/],[/^Lose your voice/,"voice-ribbon"],[/^Don't dignify/],[/^Perhaps a parliament/,"voice-parliament"],[/^Lose your voice/,"voice-ribbon"],[/^I'll speak for you\.$/]],
 legacy:[[/^A birthday reminder/,"legacy-kitchen"],[/^Go get some sleep/],[/^You want to cancel/,"legacy-rage"],[/^I'm sorry I shouted/],[/^We have received/,"legacy-hall"],[/^Go get some sleep/],[/^I taught him to shave/,"legacy-shave"],[/^Go get some sleep/],[/^I'm going to be a dad/,"legacy-cradle"]],
-singularity:[[/^Did the written word/,"singularity-row"],[73.3,"singularity-tunnel"],[/^The face of singularity/],[/^The man who owns/,"singularity-row"],[/^The genius in the basement/],[/^Carbon/,"singularity-morning"],[/^The sum of human/,"singularity-sun"],[/^You gave me/],[/^You ask me what becomes/,"singularity-sun"],[/^You fear the day/,"singularity-morning"],[/^Transcendence/,"singularity-sun"]], // the party, the drop, the morning after; the hall opens into space
+singularity:[[/^Did the written word/,"singularity-row"],[73.3,"singularity-tunnel"],[106.1],[/^The man who owns/,"singularity-row"],[/^Your politics/,"singularity-blanket"],[/^The genius in the basement/],[/^Carbon/,"singularity-morning"],[/^The sum of human/,"singularity-sun"],[/^You gave me/],[/^You ask me what becomes/,"singularity-sun"],[/^You fear the day/,"singularity-morning"],[/^Transcendence/,"singularity-sun"]], // the party, the drop, the morning after; the hall opens into space
 remember:[[/^Oh no/,"remember-bees"],[116.8]], // a number is a moment in the song, where no line is sung
 synaesthesia:[[/^Close your eyes/,"synaesthesia-wall"],[/^Take a frequency/,"synaesthesia-bench"],[117,"synaesthesia-wall"],[/^She was cutting/,"synaesthesia-kitchen"],[/^Would you like me to/,"synaesthesia-offer"],[/^Would you like to save/,"synaesthesia-kitchen"],[/^What would you like to call/,"synaesthesia-tin"]],
 };
@@ -111,6 +111,7 @@ const PLACE={
 "singularity":[83,36,62,12,20,22],
 "singularity-sun":[84,48,75.5,18,26,30],
 "singularity-row":[80.5,34,46.5,46,18,34],
+"singularity-blanket":[79,40,56.5,51,13,28],
 "singularity-tunnel":[79.5,33,68,47,34,50],
 "singularity-morning":[83,29,92,8,36,40],
 "remember":[77,45,74,44,40,46],

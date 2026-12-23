@@ -220,7 +220,7 @@ void main(){
  vec3 raw=pixel(q).rgb;
  float luma=dot(raw,vec3(.32,.54,.14));
  if(extra.x<.5)map=vec3(.25+.55*luma,luma*luma,material==1?smoothstep(.35,.68,q.y):luma*.18);
- if(family==7){float now=deep.z>0.?textureLod(room,q,0.).r:texture(room,q).r;map.gb*=1.-smoothstep(.04,.12,abs(now-map.r));map.r=now;} // nothing behind a loose piece shines through it
+ if(family==7||blend.w>0.){float now=deep.z>0.?textureLod(room,q,0.).r:texture(room,q).r;map.gb*=1.-(family==7?1.:blend.w)*smoothstep(.04,.12,abs(now-map.r));map.r=now;} // nothing behind a loose piece shines through it
  map.gb*=1.-deep.w; // deep.w: 1 where everything the light knows is under sheets
  float d=map.r,g=map.g,f=map.b;
  vec2 normal=deep.z>0.?vec2(0.):vec2(dFdx(d),dFdy(d))*grade.xy;
@@ -869,6 +869,7 @@ const work={
  singularity:[[320.5,93,35.5],[[238,118],[246,168],[286,158],[352,136],[372,80],[312,44],[214,40],[146,82],[158,126],[238,118]]],
  'singularity-sun':[[322.8,123.8,26.2],[[286.8,34.0],[236.7,51.6],[217.9,66.3],[241.5,69.4],[293.7,59.0],[343.8,41.4],[362.6,26.7],[339.0,23.6],[286.8,34.0],[236.7,51.6],[217.9,66.3]]],
  'singularity-row':[[309,86.8,25],[[178,122],[201,196],[268,206],[329,214],[362,150],[340,60],[258,14],[190,44],[140,70],[178,122]]],
+ 'singularity-blanket':[[285,143,0],[[217,134],[206,186],[252,220],[322,230],[374,196],[378,84],[332,44],[250,40],[184,74],[217,134]]],
  'singularity-tunnel':[[305.3,85.3,8.8],[[222,217],[185,202],[182,115],[182,60],[227,33],[288,33],[366,38],[366,104],[366,170],[323,217],[260,120],[222,217]]],
  'singularity-morning':[[319.3,73.3,14.3],[[159,92],[212,81],[269,89],[300,30],[366,10],[353,90],[340,140],[249,151],[180,150],[159,92]]],
  remember:[[278.9,122.6,5],[[178,166],[186,120],[205,92],[238,112],[262,140],[292,104],[318,92],[340,122],[352,150],[306,168]]],
@@ -921,6 +922,7 @@ const FRONT=1.1,depths={
  singularity:[.72,.72,.5,.4,.2,.12,.08,.1,.72,.72],
  'singularity-sun':[0.1,0.1,0.3,0.3,0.3,0.3,0.3,0.1,0.1,0.1,0.3],
  'singularity-row':[.74,.85,.88,.9,.6,.2,.2,.12,.12,.74],
+ 'singularity-blanket':[.8,.88,.92,.95,.9,.2,.12,.1,.2,.8],
  'singularity-tunnel':[.74,.74,.7,.7,.7,.7,.74,.74,.74,.74,.1,.74],
  'singularity-morning':[.3,.2,.5,.15,.1,.56,.6,.6,.4,.3],
  remember:[.6,.55,.5,.25,.2,.2,.2,.5,.6,.7],
@@ -1042,7 +1044,7 @@ function scoreAt(t,s){
 }
 // Belts, trains and cars run on beats, twice as fast in a drop. Counted from the start, so a seek lands right.
 // Where loose pieces do the moving, the drawn light steps back
-const CALM={'path-doors':.45,'first-sketch':.3,'first-agents':.45,'path-photos':.35,'path-fishing':.5,'voice-parliament':.34,'voice-detour':.5,'voice-square':.25,'voice-ribbon':.7,'legacy-rage':.5,'legacy-shave':.6,'remember-bees':.6,singularity:.42,'singularity-sun':.6,'singularity-row':.4,'singularity-tunnel':.45,'singularity-morning':.25};
+const CALM={'path-doors':.45,'first-sketch':.3,'first-agents':.45,'path-photos':.35,'path-fishing':.5,'voice-parliament':.34,'voice-detour':.5,'voice-square':.25,'voice-ribbon':.7,'legacy-rage':.5,'legacy-shave':.6,'remember-bees':.6,singularity:.42,'singularity-sun':.6,'singularity-row':.4,'singularity-blanket':.3,'singularity-tunnel':.45,'singularity-morning':.25};
 // Where the bass has gone there is nothing to push them: they glide on slowly, without a beat.
 const strides=new WeakMap(),pulseAt=(s,i)=>s?.pulse?.[Math.max(0,i)]??1;
 function stridesAt(s,t,even){ // even: the wheel, which keeps its pace in a drop
@@ -1352,7 +1354,7 @@ function render(r,t,bands,still,blend){
  impulse:[ease(a.age/1.52),a.impact,a.b,a.elapsed],extra:[r.tex.map?1:0,phaseClock,rest,still?-1:hats],
  grade:[canvas.width,canvas.height,lit,1],
  spin:r.tex.disc&&!still?wheelAt(s,t):[0,0,0,0],
- blend:[blend,(origin[0]-rect[0])/rect[2],(origin[1]-rect[1])/rect[3],0],
+ blend:[blend,(origin[0]-rect[0])/rect[2],(origin[1]-rect[1])/rect[3],pic==='singularity-tunnel'&&!still?ease((t-(r.lines.find(l=>/^Artificial/.test(l.x))?.t??Infinity))/.9):0], // the last one: the painted hall has gone dark behind the cube
  deep:[mix(lead(2),FRONT,story),blue,blocks,pic==='remember'&&!still?1-awakeAt(s,t):0],
  field:[.44+E*.65+D*.6,W<800?1.52:Math.min(1.72,Math.max(1.25,925/H)),intensity*(.62+E*.47+D*.36+story*.29),direction],
  };

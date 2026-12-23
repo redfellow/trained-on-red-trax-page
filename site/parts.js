@@ -78,7 +78,7 @@ const NEAR={
  voice:{head:.8},'voice-parliament':{member:[.1,.42,14,90]},'voice-detour':{walk:[.32,.55,10,42],back:[.32,.55,10,42]},'voice-square':{sweeper:.52,broom:.6},'voice-ribbon':{woman:.64},
  legacy:{page:.72},'legacy-hall':{child:.24},'legacy-kitchen':{cup:.78,glove:.7,man:.84},
  singularity:{head:.9,hand:.82,mark:.6,lamp:.08,cloth:.05},'singularity-sun':{head:.9,hand:.82,mark:.6,sun:.2},
- 'singularity-row':{player:.66,head:.62,fan:.88,stick:.8,screen:.74},'singularity-tunnel':{mark:.74,man:.6,gamers:.92},'singularity-morning':{mark:[.2,.56,11,95],head:.7,fan:.6,sleeper:.62,chest:.88},
+ 'singularity-row':{player:.66,head:.62,fan:.88,stick:.8,screen:.74},'singularity-blanket':{'boy-1':.52,'boy-2':.6,'boy-3':.68,screen:.78},'singularity-tunnel':{mark:.74,man:.6,gamers:.92},'singularity-morning':{mark:[.2,.56,11,95],head:.7,fan:.6,sleeper:.62,chest:.88},
  remember:{cover:.5,fly:.4,man:.6,arm:.6,crowd:.9,cone:.35,mid:.35,bee:.7},'remember-bees':{head:.92,bee:.97,wing:.97,hand:.97,cone:.45,mid:.45,blur:.98},
  synaesthesia:{ribbon:.55,head:.7,lamp:.4,reel:.36},'synaesthesia-wall':{man:.7,card:.3,hole:.29},'synaesthesia-bench':{arm:.5,wave:.5,drop:.52,hand:.8},'synaesthesia-tin':{hand:.75,pen:.6},
  'synaesthesia-offer':{head:.62,arm:.72,tape:.76,woman:.2,curtain:.45},'synaesthesia-kitchen':{curtain:.3,petal:.86},
@@ -103,7 +103,7 @@ function quad(name,c,o={}){
  gl.uniform4f(loc.tint,...(o.tint||WHITE),alpha);
  gl.uniform4fv(loc.hide,HIDE[o.behind]||[0,0,0,0]);
  if(o.order){bind(2,own[o.order]||blank);gl.uniform4f(loc.span,o.from??-1,o.to??1,o.soft??.02,0)}
- gl.uniform1f(loc.z,nearness(name,c));
+ gl.uniform1f(loc.z,o.near??nearness(name,c));
  gl.uniform4f(loc.shape,o.order?1:0,o.fadeTop||0,o.fadeBottom||0,o.glow?1:0);
  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }

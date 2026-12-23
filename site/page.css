@@ -1,0 +1,193 @@
+/* Codex's page around the scenes: slim bar, scene from edge to edge, player in one row, then the tracks and the story.
+   Its measurements were drawn at 1600 pixels */
+:root{--bg:#100c0c;--deep:#1f1313;--ink:#fff3e7;--soft:#d4afa2;--acc:#ff493c;--line:#493332;--pad:clamp(20px,3.25vw,64px);--sans:"Hanken Grotesk",Arial,Helvetica,sans-serif}
+html{background:var(--bg)}
+#tracks,#info{scroll-margin-top:calc(var(--h,56px) + 20px)}
+.row,.dl,#all{scroll-margin-top:calc(var(--h,56px) + 24px)}
+/* One thin face for the page itself; the lyrics over the pictures keep each song's own */
+body{font-family:var(--sans)}
+header,.deck,.cols,#lyrics{font-variant-numeric:tabular-nums}
+main{max-width:none;padding:0 0 40px}
+.tag{margin:0;font:400 clamp(14px,.98vw,16px)/1.4 var(--sans);color:var(--acc)}
+
+/* The bar. It slides up under the edge of the window until a slim one is left (--fold), and everything in it follows down.
+   When the player reaches it, the name gives way and the player slides in (--join) */
+header{--slim:56px;--art:40;--down:calc((var(--tall,94px) - var(--slim))/2*var(--fold,0));top:calc(var(--slim) - var(--tall,94px));z-index:10;box-shadow:0 1px rgb(73 51 50/var(--fold,0));display:flex;align-items:center;gap:20px;height:clamp(68px,5.9vw,94px);padding:0 var(--pad);background:var(--bg)}
+header::before{display:none}
+#cover{flex:none;width:clamp(44px,3.5vw,56px);border-radius:0;align-self:center}
+header h1{flex:none;font:500 clamp(23px,2vw,32px)/1.1 var(--sans);letter-spacing:-.035em;transition:none;white-space:nowrap}
+header h1 span{font-weight:300}
+#cover{transform-origin:0 50%;transform:translateY(var(--down)) scale(calc(1 - .27*var(--fold,0)))}
+header h1{transform-origin:0 50%;transform:translate(calc(-12px*var(--fold,0)),calc(var(--down) - 14px*var(--join,0))) scale(calc(1 - .22*var(--fold,0)));opacity:calc(1 - 2.2*var(--join,0))}
+header p.slogan{opacity:calc(1 - 1.8*var(--fold,0));transform:translateY(var(--down))}
+#links,#menu{transform:translateY(var(--down))}
+header p.slogan{margin:0;color:var(--soft);font-size:clamp(13px,.88vw,14px);line-height:1.35;white-space:nowrap}
+#links{margin-left:auto;display:flex;gap:clamp(4px,1vw,18px)}
+#links button{min-height:44px;padding:0 10px;border:0;background:none;color:var(--ink);font:400 clamp(15px,1.03vw,17px) var(--sans);cursor:pointer;white-space:nowrap}
+#links button:last-child{margin-right:-10px}
+#links button::after{content:"\2193";margin-left:.6em}
+#links button:hover{text-decoration:underline;text-underline-offset:6px}
+#menu{display:none;margin-left:auto;width:44px;height:44px;margin-right:-10px;border:0;background:none;color:var(--ink);cursor:pointer}
+#menu svg,.skip svg{width:24px;height:24px}
+#menu svg{stroke:currentColor;stroke-width:2;fill:none}
+#mini{--left:calc(var(--pad) + var(--art)*1px + 16px);inset:auto var(--pad) 0 var(--left);height:var(--slim);grid-template-columns:auto minmax(0,1fr) auto;gap:14px;opacity:calc(2*var(--join,0) - .8);transform:translateY(calc(26px*(1 - var(--join,0))));transition:none}
+.joining #mini{visibility:visible}.small #mini{opacity:calc(2*var(--join,0) - .8)}
+.small :is(h1,p.slogan,#links,#menu){visibility:hidden}
+.joining :is(#links,#menu){opacity:calc(1 - 2.2*var(--join,0))}
+#mini :is(.keys,.what){grid-area:auto;display:block}#mini .keys{display:flex;gap:4px;margin:0}#mini .play{color:#100c0c;width:40px;height:40px}#mini .skip svg{width:20px;height:20px}
+#m-title{font-weight:500;font-size:17px}#m-time{font:400 14px/1.3 var(--sans)}
+#m-seek{left:calc(0px - var(--left));right:calc(0px - var(--pad))}
+#m-seek::before{background:#694747;border-radius:0}#m-fill{border-radius:0}
+#m-knob{background:#fff}#m-score{display:none}
+#m-words{min-height:40px;padding:0 18px;border:1px solid #89605b;border-radius:32px;background:none;color:var(--ink);font:400 15px var(--sans);cursor:pointer}
+#m-words:hover{border-color:var(--ink)}
+/* With room to spare the bar keeps its links, and the voices move up with the player */
+@media(min-width:1200px){
+.small #links{visibility:visible}.joining #links{opacity:1}
+#mini{right:calc(var(--pad) + var(--links,470px));grid-template-columns:auto minmax(150px,max-content) minmax(0,1fr) auto;gap:20px}
+#m-seek{position:relative;inset:auto;height:44px}#m-seek::before,#m-fill{display:none}
+#m-score{display:block;width:100%;height:100%}#m-knob{top:15px}
+#mini .what{max-width:230px}
+}
+:is(#links,#menu,.skip,#words-on,#info) :focus-visible,:is(#menu,.skip,#words-on,#m-words,#kbps):focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+
+/* The scene */
+.stage{margin:0;border-radius:0;background:var(--deep);overflow:visible}
+.screen{height:clamp(400px,57.4svh,820px);background:#0b0706;overflow:hidden}
+/* On a computer the bar, the picture and the player fill the window until you scroll. The paintings are 3:2, so they get to show nearly all of themselves.
+   Only in a window about as tall as it is wide do the tracks peek in, because a taller scene would cut too much off the sides */
+@media(min-width:1000px){.screen{height:clamp(400px,calc(100svh - clamp(68px,5.9vw,94px) - 123px),60vw)}}
+#kick{position:absolute;z-index:3;left:calc(var(--pad) + 1vw);top:clamp(22px,9cqh,53px)}
+[data-pic=price].bidding:not(.live) #kick{color:#160e0b}
+.scened #words{left:0;right:44%;padding:clamp(48px,17cqh,92px) 12px clamp(20px,3cqh,26px) calc(var(--pad) + 1vw)}
+.card{padding-inline:calc(var(--pad) + 1vw)}
+
+/* The player */
+.deck{display:grid;grid-template-columns:auto clamp(200px,20vw,330px) auto minmax(0,1fr) auto auto;gap:0 23px;align-items:center;min-height:123px;padding:10px var(--pad);border-bottom:1px solid var(--line);}
+.keys{display:flex;align-items:center;gap:12px;margin-left:-9px}
+.skip{width:44px;height:44px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.deck .play{color:#100c0c}
+.what .title{font:400 clamp(19px,1.55vw,25px)/1.15 var(--sans);text-wrap:balance}
+#sub{margin-bottom:5px;font:400 14px var(--sans)}
+#cur,#dur{font:400 16px var(--sans);font-variant-numeric:tabular-nums}
+.end{position:relative;display:grid;min-width:52px;justify-items:start}
+#kbps{position:absolute;left:0;top:calc(100% + 3px);padding:0;border:0;background:none;color:var(--soft);font:400 12px/1.4 var(--sans);white-space:nowrap;cursor:pointer}
+#kbps::before{content:"";position:absolute;inset:-8px -14px -18px}
+#kbps:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.line{position:relative}
+#seek{height:72px}
+#share{position:absolute;left:50%;transform:translateX(-50%);bottom:-17px;padding:0;border:0;background:none;font:400 12px/1.4 var(--sans);color:var(--soft);white-space:nowrap;cursor:help;text-decoration:underline dotted #89605b;text-underline-offset:3px}
+#share::before{content:"";position:absolute;inset:-6px -14px -12px}
+#share:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#who{position:absolute;z-index:5;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);width:max-content;max-width:min(330px,calc(100vw - 40px));padding:14px 18px;border:1px solid #89605b;border-radius:10px;background:#160c0d;color:var(--ink);font:400 15px/1.55 var(--sans);text-align:left;box-shadow:0 8px 30px #000a;visibility:hidden;pointer-events:none}
+#who b{font-weight:500}#who em{color:#ff7a70;font-style:normal;font-weight:500}
+#share:hover+#who,#share:focus-visible+#who,.told #who{visibility:visible}
+#knob{background:#fff;width:16px;height:16px;margin-left:-8px;top:28px}
+#knob::before{left:7px;top:-28px}
+#words-on{min-height:44px;padding:0 24px;border:1px solid #89605b;border-radius:32px;background:none;color:var(--ink);font:400 17px var(--sans);cursor:pointer}
+#words-on:hover{border-color:var(--ink)}
+
+/* The tracks and the story */
+.cols{grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:clamp(28px,5.2vw,96px);margin:0;padding:28px var(--pad) 0;min-height:0}
+#count{margin:0 0 10px}
+.row{min-height:49px;gap:clamp(12px,1.6vw,26px);padding:6px 0;grid-template-columns:auto minmax(0,1fr) auto}
+.row .t{font:400 clamp(17px,1.16vw,19px)/1.3 var(--sans)}
+.row .n,.row .d,#total,#total .d{font:400 clamp(14px,1vw,16px) var(--sans);color:var(--ink)}
+.item{border-color:#3e2929}.item:hover{background:#1f1313}
+.item:has(.row.on){background:none}
+.row.on .d,.item:has(.row.on) .dl{color:var(--acc)}
+.dl{width:44px;margin-right:-12px;color:var(--ink)}
+.group.side{color:var(--soft);font:400 14px var(--sans);letter-spacing:0;text-transform:none;padding:8px 0}
+.side::before{display:none}.side::after{background:#3e2929}
+#total{padding:16px 0 0;gap:20px;flex-wrap:wrap}
+#total>.d{display:none}
+#all{border-color:#89605b;font:400 16px var(--sans);margin-left:auto}
+#all span{right:0}
+#more{background:none;border-radius:0;height:auto;min-height:420px}
+#info,#more #info{padding:0}
+#info h2.lead{margin:0;color:var(--ink);font:300 clamp(25px,2.05vw,34px)/1.25 var(--sans);letter-spacing:-.015em;text-wrap:pretty}
+#info p,#more #info p{max-width:62ch;margin:16px 0 0;color:var(--ink);font:300 clamp(18px,1.23vw,20px)/1.62 var(--sans)}
+#info h3{margin:26px 0 0;color:var(--acc);font:500 16px/1.4 var(--sans)}
+#info p.from,#more #info p.from{margin:2px 0 0;color:var(--soft);font-size:16px;line-height:1.55}
+#info p.hear,#more #info p.hear{margin:8px 0 0;color:var(--soft);font-size:16px;line-height:1.55}
+#info .hear a{color:var(--ink);text-underline-offset:.2em;text-decoration-thickness:1px;text-decoration-color:var(--acc)}
+#info .hear a:hover{text-decoration-thickness:2px}
+#lyrics{background:var(--bg)}
+
+/* A song on its way: no number, no length and nothing to download yet. Its picture keeps the place of the video */
+.soon .row{grid-column:1/-1}
+.soon .n::before{content:"00";visibility:hidden}
+.soon .row .t,.soon .row .d{color:var(--soft)}
+.soon .row:hover .t,.soon .row[aria-expanded=true] :is(.t,.d){color:var(--ink)}
+#info .film{display:block;width:100%;max-width:760px;aspect-ratio:16/9;object-fit:cover;background:#020506;margin:0 0 24px}
+
+/* Red's own words, below the first screen */
+#intro{margin:clamp(40px,6vw,96px) 0 0;padding:clamp(32px,4.4vw,72px) var(--pad);border-block:1px solid #3e2929;scroll-margin-top:calc(var(--h,56px) - 1px)}
+#intro .words{display:grid;grid-template-columns:1fr 1fr;gap:1em clamp(28px,5.2vw,96px);font:italic 300 clamp(20px,1.8vw,31px)/1.5 var(--sans);color:var(--ink)}
+#intro .words p{margin:0;text-wrap:pretty}
+/* Two halves that end level: the signature sits at the foot of the right one */
+#intro .words>div{display:flex;flex-direction:column;gap:1em}
+#intro .words .by{margin-top:auto}
+footer{margin:24px var(--pad) 0}
+
+@media(max-width:860px){header p.slogan{display:none}}
+@media(max-width:999px){
+.deck{grid-template:"keys what what lyr" auto "cur line line dur" auto/auto minmax(0,1fr) auto auto;gap:4px 16px;padding-block:14px 22px}
+.keys{grid-area:keys}.what{grid-area:what}#words-on{grid-area:lyr}#cur{grid-area:cur}.line{grid-area:line}.end{grid-area:dur}
+}
+@media(max-width:799px){
+:root{--pad:20px}
+.cols{display:block;padding-top:15px}
+.row{min-height:56px;gap:14px}
+#more{min-height:0}#more:not([hidden]){height:min(58vh,440px);margin-bottom:20px}
+.cols{display:flex;flex-direction:column}
+.item #info{padding:4px 0 22px}
+#intro .words{grid-template-columns:1fr}
+.screen{height:clamp(420px,50svh,520px)}
+#kick{display:none}
+.scened #words{right:0;padding-inline:var(--pad)}
+.card{padding-inline:var(--pad)}
+}
+@media(max-width:699px){
+header{--slim:52px;--art:28;height:68px;padding:0 16px;gap:11px}
+#cover{width:38px}header h1{font-size:21px}
+#menu{display:block}
+#links{display:none;position:absolute;top:68px;right:0;left:0;padding:6px 16px 14px;transform:none;flex-direction:column;align-items:flex-start;background:var(--bg);border-bottom:1px solid var(--line)}
+.open #links{display:flex}#links button,#links button:last-child{margin:0 0 0 -10px;font-size:15px}
+#mini{--left:56px;right:16px;gap:11px}#m-seek{right:-16px}#mini .play{width:38px;height:38px}#m-title{font-size:16px}#m-words{padding:0 14px}
+.deck{grid-template:"what what lyr" auto "cur line dur" auto "keys keys keys" auto/auto minmax(0,1fr) auto;gap:4px 12px;padding:13px 20px}
+.keys{justify-content:center;gap:40px;margin:14px 0 0}
+.deck .play{width:54px;height:54px}
+.what{display:flex;align-items:baseline;gap:10px}#sub{flex:none;margin:0;white-space:nowrap}.what .title{font-size:clamp(17px,4.9vw,21px)}
+#words-on{padding:0 16px;font-size:14px}
+#cur,#dur{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.pics[data-pic=price] .art{--r:150%}}
+
+/* The visualizer stands on the player and reaches up into the scene, behind the words */
+.scened #viz{display:block;position:absolute;z-index:1;inset:auto 0 0;height:min(64%,370px);mix-blend-mode:screen;touch-action:pan-y}
+.scened #viz.over{cursor:pointer}
+.scened #at{z-index:2}
+[data-pic=price].bidding:not(.live) #viz{mix-blend-mode:multiply;filter:brightness(.42) saturate(.7)}
+
+/* Fullscreen */
+.stage{position:relative}
+#full{position:absolute;z-index:4;top:14px;right:calc(var(--pad) - 11px);width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#0b0706a6;color:var(--ink);cursor:pointer;display:grid;place-items:center;transition:opacity .4s}
+#full:hover{background:#0b0706e6}
+#full:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#full svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#full .out,.full #full .in{display:none}.full #full .out{display:inline}
+/* The page still scrolls. The bar stays away until the player reaches it and slides in */
+.filled{scrollbar-width:none}
+.filled header{position:fixed;inset:0 0 auto;height:var(--slim);opacity:calc(2*var(--join,0))}
+.filled header:not(.joining){visibility:hidden}
+.stage.full{height:100vh;height:100svh}
+.full .screen{height:100%}
+.full .deck{position:absolute;z-index:4;inset:auto 0 0;border:0;background:linear-gradient(transparent,#0b0706d9 38%);padding-bottom:max(10px,env(safe-area-inset-bottom));transition:opacity .4s}
+.full #words-on{display:none}
+.full #words{bottom:clamp(60px,14cqh,123px)}
+.full #full{top:max(14px,env(safe-area-inset-top))}
+.full.idle{cursor:none}.full.idle #viz{cursor:none}
+.full.idle :is(.deck,#full){opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#full,.full .deck{transition:none}}
+@media(max-width:699px){.full #words{bottom:205px}}

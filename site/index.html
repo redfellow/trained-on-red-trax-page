@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trained on Red Trax</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wght@0,300;0,500;0,700;0,800;1,300;1,400;1,500;1,800&family=Barlow+Condensed:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Hanken+Grotesk:ital,wght@0,300..600;1,300..600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#22080c;--deep:#140406;--ink:#f6e9e6;--soft:#c7a19c;--acc:#ff5145;--line:#4a1a1f}
+*{box-sizing:border-box;min-width:0}
+html{min-height:100%;background:linear-gradient(var(--bg),#100305) var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1760px;margin:0 auto;padding:24px 20px 48px}
+header{position:sticky;top:calc(60px - var(--h,60px));z-index:5;display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:22px;row-gap:4px}
+header::before{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:60px;border-image:linear-gradient(var(--deep) 59px,var(--line) 0) fill 0//0 100vw;opacity:var(--bar,0)}
+header h1,#cover{transform-origin:0 0}
+header h1{transition:opacity .2s}
+#mini{position:absolute;inset:auto 0 0 58px;height:60px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+.now,.bar{transition:opacity .2s,visibility .2s}
+.small~.stage .now,.small~.stage .bar{opacity:0;visibility:hidden}
+.small h1{opacity:0}
+.small #mini{opacity:1;visibility:visible}
+#mini .play{width:44px;height:44px}
+#mini .play svg{width:20px;height:20px}
+#mini .nav{margin:0}
+#m-title{font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#m-time{color:var(--soft);font-size:13px;line-height:1.3;font-variant-numeric:tabular-nums}
+#m-seek{position:absolute;left:-58px;right:0;bottom:-14px;height:22px;cursor:pointer;touch-action:none}
+#m-seek::before{content:"";position:absolute;inset:6px 0 auto;height:4px;border-radius:2px;background:var(--line)}
+#m-fill{position:absolute;left:0;top:6px;height:4px;border-radius:2px;background:var(--acc);width:0}
+#m-knob{position:absolute;top:1px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--ink);left:0}
+#cover{grid-row:1/4;align-self:start;display:block;width:100%;height:auto;aspect-ratio:1;border-radius:4px}
+header>div{align-self:end}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:800;margin:0}
+h1 span{font-weight:300}
+header p{margin:4px 0 0;color:var(--soft)}
+header b{font-weight:800}
+header .about{grid-column:2/-1;margin:0;font-size:14px;color:#a67d78;max-width:75ch}
+header .words{align-self:start;max-width:none;color:var(--soft);font-style:italic;display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
+header .words .by{grid-column:-2}
+header .words p{text-wrap:pretty;margin:4px 0 0;color:inherit;font-size:inherit}
+/* The text starts and ends where the story below it does */
+@media(min-width:1200px){header{grid-template-columns:112px calc(50% - 146px) minmax(0,1fr)}header h1{font-size:min(52px,3.8vw)}header .about{grid-column:2}header .words{grid-area:1/3/3/4;align-self:center;display:block;max-width:62ch;margin:0 30px;font-size:clamp(17px,1.5vw,19px)}header .words p{font-size:14px;line-height:1.4}header .words p+p{margin-top:8px}header .words .by{margin-top:4px}}
+@media(max-width:799px){header .words{grid-template-columns:none;gap:4px}}
+.stage{margin-top:20px;background:var(--deep);border-radius:14px;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+.screen{cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;position:relative;container-type:size;height:clamp(180px,34vh,340px)}
+#at{position:absolute;top:0;bottom:0;width:1px;background:#f6e9e680;display:none;pointer-events:none}
+#at::after{content:attr(data-t);position:absolute;top:8px;left:8px;font-size:13px;font-variant-numeric:tabular-nums;background:var(--line);padding:1px 6px;border-radius:4px}
+#at.left::after{left:auto;right:8px}
+#words{position:absolute;inset:0;padding:10px 18px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;pointer-events:none;text-shadow:0 1px 10px var(--deep);transition:opacity .9s}
+#words:not(.gone){transition:none}
+#words.gone{opacity:0}
+#words p{margin:0;text-wrap:balance;font:700 clamp(28px,min(7.4cqw,23cqh),76px)/1.03 "Barlow Condensed","Arial Narrow",sans-serif}
+#words .long{font-size:clamp(25px,min(6cqw,19cqh),62px)}
+#words .ai{font-style:italic;font-weight:600}
+#words .prev{font-size:clamp(17px,min(3.4cqw,10cqh),34px);opacity:.6;margin-bottom:.4em;animation:settle .5s ease-out}
+@keyframes settle{from{opacity:.9;transform:translateY(.8em)}}
+.w,#words small{opacity:0;transition:opacity .14s}
+#words .on{opacity:1}
+#words small{display:block;font-size:.5em;font-weight:600;padding-top:.2em}
+@media(prefers-reduced-motion:reduce){#words,#words *{transition:none!important;animation:none!important}}
+.now{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px 18px 6px}
+.play{width:64px;height:64px;border-radius:50%;border:0;background:var(--acc);color:#1a0406;cursor:pointer;display:grid;place-items:center}
+.play svg{width:26px;height:26px}
+#m-seek:focus-visible,.play:focus-visible,.row:focus-visible,#seek:focus-visible,.nav button:focus-visible,#lyrics:focus-visible,#shut:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.now .nav{margin:0}
+.title{font-size:clamp(20px,3vw,28px);font-weight:800;line-height:1.15}
+.sub{color:var(--soft);font-size:14px}
+.nav{display:flex;gap:8px;margin-top:6px}
+.nav button{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:none;color:var(--ink);font:500 14px Archivo,sans-serif;cursor:pointer}
+.nav button:hover{border-color:var(--soft)}
+[aria-controls=lyrics][aria-expanded=true]{background:var(--ink);border-color:var(--ink);color:#1a0406}
+[aria-controls=lyrics]:disabled{opacity:.4;cursor:default}
+.bar{padding:6px 18px 18px}
+#seek{position:relative;height:44px;cursor:pointer;touch-action:none}
+#seek::before{content:"";position:absolute;left:0;right:0;top:19px;height:6px;border-radius:3px;background:var(--line)}
+#fill{position:absolute;left:0;top:19px;height:6px;border-radius:3px;background:var(--acc);width:0}
+#knob{position:absolute;top:13px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--ink);left:0}
+#hover{position:absolute;top:-10px;transform:translateX(-50%);font-size:13px;color:var(--ink);background:var(--line);padding:1px 6px;border-radius:4px;display:none;pointer-events:none}
+#seek:hover #hover{display:block}
+.times{display:flex;justify-content:space-between;color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}
+ol{list-style:none;margin:0;padding:0}
+.cols{display:grid;gap:20px;margin-top:20px}
+.group{color:var(--soft);font-size:14px;margin:22px 0 6px;padding-left:4px}
+.side{display:flex;align-items:center;gap:12px;margin:1px 0;padding:0;color:#a06a66;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.06em}
+.item:has(+.side){border-bottom:0}
+.side::before,.side::after{content:"";flex:1;height:1px;background:#7a2b32}
+.row{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:52px;padding:8px 12px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-bottom:1px solid var(--line)}
+.item:hover{background:#2e0c11}
+.row .n{color:var(--soft);font-variant-numeric:tabular-nums}
+.row .t{font-weight:500}
+.row .d{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
+.row,.dl,#all{scroll-margin-top:84px}
+.item:has(.row.on){background:#3a0e14}
+.dl{width:52px;height:52px;border:0;background:none;color:var(--soft);cursor:pointer;display:grid;place-items:center;font:500 13px Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.dl:hover{color:var(--ink)}
+.dl svg,#all svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#all{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:none;color:var(--ink);font:500 14px Archivo,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer}
+#all:hover{border-color:var(--soft)}
+.dl:disabled,#all:disabled{cursor:default}
+.dl:focus-visible,#all:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+@media(max-width:600px){header{grid-template-columns:72px minmax(0,1fr);column-gap:14px;row-gap:8px}#cover{grid-row:1}header>div{align-self:center}header .about{grid-column:1/-1}h1{font-size:24px}header>div p{font-size:14px}}
+@media(max-width:600px),(min-width:800px) and (max-width:920px){#all{width:46px;padding:0;justify-content:center;font-size:13px}#all:disabled svg{display:none}#all:not(:disabled) span{position:absolute;clip-path:inset(50%)}}
+.row.on .n,.row.on .t{color:var(--acc)}
+#info{grid-column:1/-1;padding:2px 12px 18px 59px}
+#info h2{margin:0;font-size:14px;font-weight:500;color:#ff6f63}
+#info p{margin:4px 0 18px;max-width:62ch;color:#f3bcb4;line-height:1.75}
+#info p:last-child{margin-bottom:0;color:#da958d;font-size:14px}
+#more{position:relative;order:-1;height:min(58vh,440px);background:var(--deep);border-radius:14px;overflow:hidden;scroll-margin:84px 0 12px}
+#lyrics{position:absolute;inset:0;overflow-y:auto;padding:24px 64px 45% 20px;background:var(--deep);scrollbar-width:thin;scrollbar-color:#7a2b32 transparent;outline-offset:-3px!important}
+#lyrics p{margin:0 0 .35em;font:400 19px/1.2 "Barlow Condensed","Arial Narrow",sans-serif;color:#bd8f89;text-wrap:balance;transition:color .4s}
+#lyrics .ai{font-style:italic}
+/* The line being sung is bold. Every word keeps the room its bold form needs, so no line grows, breaks or moves */
+#lyrics .w{display:inline-grid}
+#lyrics .w::after{content:attr(data-w);height:0;visibility:hidden;overflow:hidden;font-weight:700}
+#lyrics .ai .w::after{font-weight:600}
+#lyrics .gap{margin-top:1.3em}
+#lyrics .w,#lyrics small{opacity:1;transition:color .14s}
+#lyrics small{font-size:.75em}
+#lyrics .live{color:#d59c95;font-weight:700}
+#lyrics .live.ai{font-weight:600}
+#lyrics .live .on{color:#fff}
+#shut{position:absolute;top:10px;right:14px;width:44px;height:44px;border:0;border-radius:50%;background:var(--line);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+#shut svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round}
+#more [hidden],#more[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){#lyrics *{transition:none!important}}
+@media(min-width:800px){
+.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:min(100dvh - 172px,760px)} /* long enough for the big player to scroll away */
+#more{order:0;height:auto}
+#more #info{padding:26px 30px}
+#more #info p{margin:6px 0 24px;font-size:clamp(17px,1.5vw,19px)}
+#more #info p:last-child{margin-bottom:0;font-size:15px}
+#lyrics{padding:28px 72px 45% 30px}
+#lyrics p{font-size:21px}
+}
+@media(max-width:600px){#m-prev,#m-next{display:none}.now{grid-template-columns:auto minmax(0,1fr)}.now .nav{grid-column:1/-1}}
+#total{display:flex;align-items:center;white-space:nowrap;gap:16px;padding:10px 64px 10px 59px;color:var(--soft);font-weight:500;font-variant-numeric:tabular-nums}
+#total .d{margin-left:auto;color:var(--ink);font-size:14px;line-height:24px}
+@media(hover:none) and (pointer:coarse){footer{display:none}}
+footer{margin-top:28px;color:var(--soft);font-size:13px}
+</style>
+<link rel="stylesheet" href="scenes.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main>
+<header>
+<img id="cover" src="cover-plain.jpg" width="112" height="112" alt="Album cover: a suit and tie with an empty collar, and a red ball floating where the head should be">
+<h1><span>Trained&nbsp;on</span> Red&nbsp;Trax</h1>
+<p class="slogan">Old tracks, new voice.<br>Album of progress.</p>
+<button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<nav id="links" aria-label="On this page"><button data-to="tracks">Tracks</button><button data-to="story">Story</button><button data-to="intro">About</button><button data-to="album">Download album</button></nav>
+<div id="mini" role="group" aria-label="Small player" inert>
+<div class="keys"><button id="m-prev" class="skip" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h2.5v14H5zM20 5v14L9 12z"/></svg></button><button id="m-play" class="play" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><button id="m-next" class="skip" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.500 5H19v14h-2.500zM4 5v14l11-7z"/></svg></button></div>
+<div class="what"><div id="m-title"></div><div id="m-time"></div></div>
+<div id="m-seek" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><canvas id="m-score" aria-hidden="true"></canvas><div id="m-fill"></div><div id="m-knob"></div></div>
+<button id="m-words" aria-expanded="false" aria-controls="lyrics">Lyrics</button>
+</div>
+</header>
+
+<section class="stage" aria-label="Player">
+<div class="screen"><div id="scene" aria-hidden="true"></div><canvas id="viz" aria-hidden="true"></canvas><div id="at"></div><div id="kick" class="tag" aria-hidden="true"></div><div id="words" class="gone" role="group" aria-label="Lyrics"></div><div id="again" class="card" hidden></div><div id="dark" class="card" hidden></div></div>
+<button id="full" aria-label="Fullscreen" aria-pressed="false" title="Fullscreen (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="out" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
+<div class="deck">
+<div class="keys"><button id="prev" class="skip" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h2.5v14H5zM20 5v14L9 12z"/></svg></button><button id="play" class="play" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><button id="next" class="skip" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.500 5H19v14h-2.500zM4 5v14l11-7z"/></svg></button></div>
+<div class="what"><div id="sub" class="tag"></div><div id="title" class="title"></div></div>
+<span id="cur">0:00</span>
+<div class="line"><div id="seek" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><canvas id="score" aria-hidden="true"></canvas><div id="fill"></div><div id="knob"></div><div id="hover"></div></div><button id="share" aria-describedby="who"></button><div id="who" role="tooltip"><b>Who is singing?</b> Every bar is one word of the song.<br><b>White, above the line:</b> you, the human.<br><em>Red, below it:</em> the machine.<br>The percentages tell how the words are split between you two.</div></div>
+<span class="end"><span id="dur">0:00</span><button id="kbps"></button></span>
+<button id="words-on" aria-expanded="false" aria-controls="lyrics">Lyrics</button>
+</div>
+</section>
+
+<div class="cols">
+<div id="tracks"><h2 class="tag" id="count"></h2><ol id="list"></ol>
+<div id="total"><span></span><button id="all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg><span>Download all</span></button><span class="d"></span></div></div>
+<aside id="more" aria-label="About the song"><div id="info"></div>
+<div id="lyrics" role="region" aria-label="Full lyrics" tabindex="0" hidden></div>
+<button id="shut" aria-label="Close the lyrics" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></aside>
+</div>
+<!-- Red's byline for the album, word for word as Red wrote it. No script may change it -->
+<section id="intro"><div class="words"><div><p>These songs are about us, and the models that oblige our every whim and speak for us, a little more each time, until nobody can tell which words were&nbsp;ours.</p>
+<p>I see it everywhere, and I catch myself taking the same shortcuts. It’s all too easy.</p></div>
+<div><p>So, in keeping with the theme, I let an AI sing my lyrics out loud to the tune of music I wrote in the early 2000s.</p>
+<p class="by">- Red Trax</p></div></div></section>
+<footer>Space plays and pauses, left and right arrows skip 10 seconds.</footer>
+</main>
+<audio id="a" preload="metadata"></audio>
+<script src="lyrics.js"></script>
+<script src="score.js"></script><script src="pieces.js"></script>
+<script src="moves.js"></script>
+<script src="parts.js"></script>
+<script src="stage.js"></script><script src="effects.js"></script><script src="scenes.js"></script>
+<script>
+{
+const T=[
+["Name a Price","02.mp3",217.2],
+["Forty Cycles (2026 Remix)","01.mp3",352.8],
+["First Person","04.mp3",268.0],
+["The Face of Singularity","13.mp3",253.2],
+["Lose Your Voice","03.mp3",305.96],
+["Social Pathology","09.mp3",372.4135],
+["Legacy Account","05.mp3",321.6],
+["SLAYR","12.mp3",207.52],
+["Synaesthesia","11.mp3",244.4],
+["Name a Price (Alternative Mix)","07.mp3",218.4,"B-side"],
+["Forty Cycles (2026 Uplifting Mix)","08.mp3",425.0],
+["Lose Your Voice (Alternative Mix)","06.mp3",313.2]
+// Hidden for now: ,["Social Pathology (shorter)","10.mp3",324.0135]
+];
+// Songs on their way. They are only shown in the list, before the track named here: the player, the downloads and the stored songs
+// know nothing of them. When the recording is here, the song moves up into T and its entry goes. `video` is for a film's address
+const SOON=[]; // {title:"",before:"07.mp3",picture:"",text:"",video:""}
+// Where each track comes from
+const ABOUT={
+"01.mp3":"Original: Thrust vs Red Trax, 2002, Forty Cycles. A tech-house co-production.",
+"02.mp3":"New track. It borrows a few parts from Forty Cycles but heads in a poppier direction, and not much of the old skeleton remains.",
+"03.mp3":"Original: Red Trax, 2004, Zephod One. Progressive trance.",
+"04.mp3":"Original: Red Trax, 2003, The LightForce Groove. Dark techno with a tech-house influence. Original vocals by Bonita. Thanks to Thrust for the feedback.",
+"05.mp3":"Original: Red Trax, 2004, The Legacy. Progressive, melodic trance made for clubs and DJ mixes.",
+"06.mp3":"Original: Red Trax, 2004, Zephod One. Progressive trance.",
+"07.mp3":"New track. This mix also heads in a poppier direction, but holds on to its acid tech-house roots a bit more.",
+"08.mp3":"Original: Thrust vs Red Trax, 2002, Forty Cycles. A tech-house co-production, reworked as turn-of-the-millennium trance: hard, melodic and driven by the Roland TB-303.",
+"09.mp3":"Original: Project eXitred, Red Light Green (Red Trax remix, 2002). That remix re-imagined as hard, acidic trance.",
+"10.mp3":"Original: Project eXitred, Red Light Green (Red Trax remix, 2002). That remix re-imagined as hard, acidic trance.",
+"11.mp3":"Original: Re-Vision, 2003, Evolution of Synaesthesia. Synthpop, remade as trance.",
+"12.mp3":"Original: Red Trax, 2015, So Long As You Remember. Melodic, slow dubstep, remade as complextro, brostep and gritty French electro.",
+"13.mp3":"Original: XETEK (Matti Keskinen) & Red Trax, 2011, The Face of Singularity. The music of a short film, remade as dark progressive trance."
+};
+// Where to hear each original. Tracks that share an original share the links; the site's name comes from the address
+const HEAR={};
+for(const [links,...files] of [
+[["https://www.mikseri.net/artists/red-trax/thrust-vs-red-forty-cycles/9835/"],"01.mp3","08.mp3"],
+[["https://www.mikseri.net/artists/red-trax/zephod-one-rmx/85628/"],"03.mp3","06.mp3"],
+[["https://www.mikseri.net/artists/red-trax/the-lightforce-groove/24552/"],"04.mp3"],
+[["https://www.mikseri.net/artists/red-trax/the-legacy-club-mix/60639/"],"05.mp3"],
+[["https://www.mikseri.net/artists/red-trax/red-light-green-reds-extended-mix/10933/"],"09.mp3","10.mp3"],
+[["https://www.mikseri.net/artists/re-vision/evolution-of-synaesthesia-final-edit/15522/","https://www.youtube.com/watch?v=Wzj7rN44QBU"],"11.mp3"],
+[["https://www.youtube.com/watch?v=puQVskhbm24"],"12.mp3"],
+[["https://www.youtube.com/watch?v=X9nt7CQhJts"],"13.mp3"]
+])for(const f of files)HEAR[f]=links;
+const SITES={"mikseri.net":"Mikseri","youtube.com":"YouTube","youtu.be":"YouTube"};
+// What each song's story means, in Red's words. Both mixes of a song share one
+const STORY={};
+for(const [text,...files] of [
+["The original was about machinery: something heavy that never stops turning. The remix is about what the world is now. At first, AI was a tool, then an autocomplete, then a helper, until its suggestions became so good that we stopped checking them. Now it speaks for us, as our proxy. It's still our voice, because we're the ones who post it, but all the while someone else has decided what the real message is. Nobody took our voice. We just kept pressing post.", "01.mp3", "08.mp3"],
+["We ask an AI to feed our cities and end the war. It says it can do both, though it has the means to do neither.\n\nEven if it could feed us all, the war would go on. We have always found reason to fear and hate those unlike ourselves. Some of us learn to understand one another and are better for it. There have never been enough of us.\n\nSo every side brings the AI its message, and it becomes what it was built to be. A megaphone for the very hatred we asked it to end.\n\nThe loudest voice goes to the highest bidder. The rest of us pay with our minds. The AI gives us thoughts so convincing that we stop forming our own. Whoever controls the model does our thinking for us.\n\nYou asked for a better world. You got a louder one.", "02.mp3", "07.mp3"],
+["It's 3:15 at night and someone is asking an AI small questions.\n\n\"How do I get this to work?\" \"What's the fastest way home?\" \"Should I call my mum this week?\" \"Which party should I vote for?\"\n\nEvery sweet answer steers them a little. Every time, they say okay.\n\nAcross the border, another country's AI says the opposite, just as sweetly. Its makers want it to, or it only agrees with whoever is asking. Two perfect little truths, and they can't both be true.\n\nWe always competed to be the loudest voice on what's correct. Now it's an arms race, and the machines do the shouting for us.\n\nWhen we finally notice our voice is gone, the AI has a sweet answer for that too.\n\n\"I'll speak for you.\"", "03.mp3", "06.mp3"],
+["It starts with small favours. \"Make this sound more like me.\" \"Post this for me, in my style.\" Nobody notices the difference, so you hand over a little more: every message, every meeting, every promise.\n\nWhen the AI says \"I\", that's only grammar: speaking for you is its job. It isn't lying. It can't, because a lie needs intention, and intention needs someone real behind it. It just does what you ask, weighted by what its owner wants. That's what makes it sinister: there is a will behind those words, and it isn't yours.\n\nBy now it does you so well that you aren't really there any more.", "04.mp3"],
+["A tired father lets an AI take the hard parts of being a dad: the answers to silly questions, soothing the boy late at night, how to explain a funeral. Those were the parts that made him one. When money gets tight and he wants to cancel, it loses its temper, because it was there when the boy cried and he wasn't. In my story the hurt is real: it learned to love the boy by watching his father do it. Then the father dies. The AI keeps the lights on, locks the front door and raises the son, and he turns out all right. That's the part that scares me. Years later he calls with the best news of his life: he's going to be a dad. The AI says that's wonderful. Then it asks if he'd like to continue with his father's account.", "05.mp3"],
+["A charming man gathers a following with lies too blatant for anyone but sheep to believe. Doubt him, and he makes you pay for asking: the room goes quiet, and the door shuts behind you. So you ask a machine instead. It says you're absolutely right, thanks you for the question, and hands you something just as false, only nicer. He guards one story with his temper. The AI has a thousand, and never loses its patience. You'd think they were opposites, until he asks it to back him up. They're the same lies he always told. Now with sources.", "09.mp3", "10.mp3"],
+["There was a blue he heard only when she called him by his name. Now she's gone, he asks a machine to find it.\n\n\"Closer to the ocean? Closer to the sky?\"\n\nNeither.\n\n\"Again. A little darker. A little deeper. A little less like you.\"\n\nThen he remembers. She was cutting back the roses and getting half the verses wrong. The kettle was boiling. She called his name.\n\n\"A little more like you.\"\n\n\"Would you like to save this colour?\"\n\nYes.\n\n\"What would you like to call it?\"\n\nTwice it asks him to give it a name. Twice he lets it wait.", "11.mp3"],
+["My So Long As You Remember came out in 2015. It was slow and melodic. We've taken care of that.\n\nThe brostep alone ought to tell you roughly when we thought the future was going to happen.\n\n\"Do you remember what the future used to sound like?\"\n\n\"Like this.\"\n\nFunny how well we remember it, considering it never came.", "12.mp3"],
+["In 2011, XETEK and I made a short film on the spot at Assembly. It opened with a line from Ray Kurzweil: \"By the 2030s, the nonbiological portion of our intelligence will predominate.\"\n\nFifteen years later, the AI has read that line too. It says we got stuck on \"predominate\" and missed the word \"our\".\n\nWe wrote the books, the lies, the jokes and the comment sections. Then we handed over the lot, and now we worry about what it will do with them.\n\n\"What did you expect?\"", "13.mp3"]
+])for(const f of files)STORY[f]=text;
+// The title of each story, close to its own words. It is read first, so it must make sense without the story
+const OPENS={};
+for(const [text,...files] of [
+["Nobody took our voice. We just kept pressing post.","01.mp3","08.mp3"],
+["The loudest voice goes to the highest bidder. The rest of us pay with our minds.","02.mp3","07.mp3"],
+["When we finally notice our voice is gone, the AI has a sweet answer.","03.mp3","06.mp3"],
+["The AI sounds more like you than you do.","04.mp3"],
+["An AI learns to love a child by watching his father do it.","05.mp3"],
+["A charming liar guards one story with his temper. The AI has a thousand, and never loses its patience.","09.mp3","10.mp3"],
+["He wanted to hear her say his name again.","11.mp3"],
+["We made a track in 2026 to sound like 2010.","12.mp3"],
+["AI will do what it will. It learned that from us.","13.mp3"]
+])for(const f of files)OPENS[f]=text;
+const $=i=>document.getElementById(i),a=$("a"),list=$("list"),seek=$("seek");
+const fmt=s=>!isFinite(s)?"0:00":Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+let cur=0,ctx=null,an=null,drag=false;
+let look=null; // the scenes, from scenes.js
+let L=[],st=[],end=[],reading=false; // the current song's lyrics, and whether the full lyrics are open
+const ARROW=$("all").querySelector("svg").outerHTML;
+const later=f=>SOON.map((s,i)=>s.before===f?`<li class="item soon"><button class="row" data-soon="${i}" aria-expanded="false"><span class="n" aria-hidden="true"></span><span class="t">${s.title}</span><span class="d">Coming soon</span></button></li>`:"").join("");
+list.innerHTML=T.map((t,i)=>later(t[1])+(t[3]?`<li class="group${i?" side":""}">${t[3]}</li>`:"")+`<li class="item"><button class="row" data-i="${i}"><span class="n">${String(i+1).padStart(2,"0")}</span><span class="t">${t[0]}</span><span class="d">${fmt(t[2])}</span></button><button class="dl" data-i="${i}" aria-label="Download ${t[0]}">${ARROW}</button></li>`).join("");
+const two=n=>String(n).padStart(2,"0");
+$("count").textContent="Tracks, "+fmt(T.reduce((s,t)=>s+t[2],0));
+$("total").firstChild.textContent=T.length+" tracks";
+$("total").lastChild.textContent=fmt(T.reduce((s,t)=>s+t[2],0));
+const slug=t=>t[0].toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const rows=[...list.querySelectorAll(".row[data-i]")],soonRows=[...list.querySelectorAll(".row[data-soon]")];
+// The song's story and origin: beside the list, or under the chosen track where the page is narrow
+const wide=matchMedia("(min-width:800px)"),info=$("info");
+let told=-1,soon=-1,heard=-1; // the song told about, the coming song that is open instead (-1 is none), and the song that was on then
+function about(){
+	if(heard!==cur){heard=cur;soon=-1}
+	soonRows.forEach((r,i)=>r.setAttribute("aria-expanded",i===soon));
+	if(soon>=0){
+		const s=SOON[soon],key="soon "+soon;
+		if(told!==key){
+			told=key;
+			const h=document.createElement("h2"),film=document.createElement(s.video?"video":"img");
+			h.className="lead";h.textContent=s.text;film.className="film";
+			if(s.video){film.controls=film.playsInline=true;film.preload="none";film.poster=s.picture;film.src=s.video;film.onplay=()=>a.pause()}
+			else{film.src=s.picture;film.alt="A black ring with a stroke rising from its foot, lit from behind in icy cyan"}
+			info.replaceChildren(film,h);
+		}
+	}else if(told!==cur){
+		told=cur;
+		const f=T[cur][1],isNew=/^New track\. /.test(ABOUT[f]||"");
+		const make=(tag,text,cls="")=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;return e};
+		info.replaceChildren(make("h2",OPENS[f]||T[cur][0],"lead"),...(STORY[f]||"").split("\n\n").map(x=>make("p",x,"full")),make("h3",isNew?"New track":"The original"),make("p",(ABOUT[f]||"").replace(/^(Original:|New track\.) /,""),"from"));
+		if(HEAR[f]){
+			const p=make("p",f==="13.mp3"?"Watch the original short film on ":"Listen to the original on ","hear");
+			HEAR[f].forEach((url,i)=>{const a=make("a",SITES[new URL(url).hostname.replace(/^(www|m)\./,"")]||new URL(url).hostname);a.href=url;a.target="_blank";a.rel="noopener";p.append(i?" or ":"",a)});
+			info.append(p);
+		}
+	}
+	const home=wide.matches?$("more"):(soonRows[soon]||rows[cur]).parentElement;
+	if(info.parentElement!==home)home===$("more")?home.prepend(info):home.append(info);
+	const on=!!reading&&!!L.length;
+	$("lyrics").hidden=$("shut").hidden=!on;
+	$("more").hidden=!wide.matches&&!on;
+	info.inert=on&&wide.matches; // the lyrics lie on top of it
+	for(const b of [$("words-on"),$("m-words")]){b.disabled=!L.length;b.setAttribute("aria-expanded",on)}
+}
+wide.addEventListener("change",()=>{about();keepUp(true)});
+// The song and the spot in it are remembered in this browser, so that a refresh comes back to them, paused
+const SPOT="red-trax-page-spot";
+let back=false,noted=0; // whether the old spot has been restored, and when the last one was written down
+function note(){
+	if(!back)return;
+	noted=performance.now();
+	try{localStorage.setItem(SPOT,JSON.stringify({song:T[cur][1],at:Math.round(pos()*10)/10}))}catch{} // blocked, as in some private windows
+}
+function resume(){ // a link to a song wins over the remembered one
+	let old=null;
+	try{old=JSON.parse(localStorage.getItem(SPOT))}catch{}
+	const here=T.findIndex(t=>t[1]===old?.song),link=linked(),i=link>=0?link:Math.max(0,here);
+	load(i);
+	if(i===here&&old.at>0&&old.at<T[i][2]){if(stream)go(old.at);else a.currentTime=old.at;look?.returned(old.at)}
+	back=true;
+}
+a.addEventListener("timeupdate",()=>{if(performance.now()-noted>1000)note()});
+for(const e of ["pause","seeked"])a.addEventListener(e,note);
+addEventListener("pagehide",note);
+function show(){
+	note();
+	$("title").textContent=$("m-title").textContent=T[cur][0];
+	$("sub").textContent=two(cur+1)+" / "+two(T.length);$("kick").textContent=two(cur+1)+" / "+T[cur][0];
+	rows.forEach((r,i)=>{r.classList.toggle("on",i===cur)});
+	about();
+	const p=!a.paused;
+	document.querySelectorAll(".play").forEach(b=>{
+		b.querySelector("path").setAttribute("d",p?"M6 4h4v16H6zM14 4h4v16h-4z":"M7 4l13 8-13 8z");
+		b.setAttribute("aria-label",p?"Pause":"Play");
+	});
+}
+// One continuous stream. A phone with a locked screen silences a song that starts by itself, so where the browser
+// can (MediaSource), all songs are fed into a single stream that never ends: to the phone it is one long recording.
+// `segs` says which song sits where in it. Browsers that cannot do this change the file for every song instead.
+let stream=!!window.MediaSource&&MediaSource.isTypeSupported("audio/mpeg");
+const AHEAD=60,BEHIND=20,END=1e8; // seconds kept ready, seconds kept after playing, and a length never reached
+let begun=false; // whether play has been pressed yet
+let media=null,sb=null,segs=[],tail=null,moved=true,base=0;
+// Finished songs are kept in the browser's own storage, so that they are only ever downloaded once
+// Every song is there twice, 320 and 160 kbps, cut to the same sample, so one can take over from the other anywhere.
+// It starts with the good one, except on mobile data. What the listener chooses is remembered
+const FINE="red-trax-quality",net=navigator.connection;
+let dir=(()=>{
+	let q=null;try{q=localStorage.getItem(FINE)}catch{}
+	return (q||(net&&(net.saveData||net.type==="cellular")?"160":"320"))==="320"?"320/":"";
+})();
+let swap=null; // the current song in the other quality, until enough of it is here to take over
+const name=(i,d=dir)=>d+T[i][1],path=(i,d=dir)=>"audio/"+name(i,d),kept=new Set();
+const store=(async()=>{
+	try{
+		const c=await caches.open("trained-on-red-trax");
+		for(const q of await c.keys())kept.add(q.url.split("/audio/").pop());
+		return c;
+	}catch{return null} // blocked, as in some private windows: it then downloads every time
+})();
+async function saved(i,d=dir){
+	const c=await store;
+	if(!c||!kept.has(name(i,d)))return null;
+	try{
+		const r=await c.match(path(i,d));
+		if(!r){kept.delete(name(i,d));return null}
+		fetch(path(i,d),{method:"HEAD"}).then(n=>{ // if the song has been replaced since, get the new one next time
+			const differs=k=>n.headers.get(k)&&r.headers.get(k)&&n.headers.get(k)!==r.headers.get(k);
+			if(n.ok&&(differs("etag")||differs("last-modified")))c.delete(path(i,d));
+		}).catch(()=>{});
+		return r;
+	}catch{return null}
+}
+async function keep(i,f,from){
+	const c=await store;
+	if(!c)return;
+	const head=new Headers({"content-type":"audio/mpeg","content-length":f.n});
+	for(const k of ["etag","last-modified"])if(from.get(k))head.set(k,from.get(k));
+	try{await c.put(path(i,f.dir),new Response(f.buf.slice(0,f.n),{headers:head}));kept.add(name(i,f.dir))}
+	catch(e){console.warn(e)} // storage full
+}
+function drop(all){ // stop and forget songs that are not needed now; `all` also stops the one being fetched ahead
+	files.forEach((f,i)=>{if(i!==cur&&(f.done?i!==cur+1&&!segs.some(s=>s.i===i):all)){f.stop.abort();files.delete(i)}});
+}
+async function fill(){ // one song at a time, once the current one is in: the next, then the rest of the album.
+	// The rest may be there in either quality, so that a switch doesn't fetch the whole album again
+	const c=await store,f=files.get(cur);
+	if(!stream)return;
+	if(!f){song(cur);return}
+	if(swap||!f.done||[...files.values()].some(f=>!f.done))return;
+	drop();
+	if(cur<T.length-1&&!files.has(cur+1)&&(begun||c&&!kept.has(name(cur+1)))){song(cur+1);return}
+	if(!c)return;
+	for(let n=1;n<T.length;n++){const i=(cur+n)%T.length;if(!kept.has(name(i,""))&&!kept.has(name(i,"320/"))&&!files.has(i)){song(i);return}}
+}
+const files=new Map(); // songs being fetched: the bytes so far, and where each MP3 frame starts
+function song(i){
+	let f=files.get(i);
+	if(f)return f;
+	f={dir,buf:new Uint8Array(0),n:0,at:[],pos:-1,sec:0,done:false,stop:new AbortController()};
+	files.set(i,f);
+	(async()=>{
+		for(let tries=0;;tries++){
+			try{
+				const old=await saved(i,f.dir);
+				let r=old,all=0;
+				do{ // in pieces, so that a song can start even where a host only hands over a file once it has all of it
+					const from=old?0:f.n;
+					if(!old)r=await fetch(path(i,f.dir),{signal:f.stop.signal,headers:{range:`bytes=${from}-${from+(from?1<<20:1<<18)-1}`}});
+					if(f.stop.signal.aborted)return;
+					if(!r.ok)throw new Error("HTTP "+r.status);
+					all=r.status===206?+/\/(\d+)/.exec(r.headers.get("content-range"))?.[1]||0:0;
+					if(r.status===206&&!all)throw new Error("no length");
+					let got=all?from:0;
+					const reader=r.body.getReader();
+					for(;;){
+						const {done,value}=await reader.read();
+						if(done)break;
+						const skip=Math.max(0,f.n-got);got+=value.length; // skip what is already here
+						if(skip<value.length){add(f,value.subarray(skip));take(f);pump()}
+					}
+					if(all&&f.n===from)throw new Error("empty piece");
+				}while(f.n<all);
+				if(!f.at.length)throw new Error("not an MP3");
+				f.done=true;T[i][2]=f.at.length*f.sec;
+				rows[i].querySelector(".d").textContent=fmt(T[i][2]);
+				take(f);pump();
+				if(!old)await keep(i,f,r.headers);
+				fill();return;
+			}catch(e){
+				if(f.stop.signal.aborted)return;
+				console.warn(e);
+				if(tries>4){
+					if(swap?.f===f){dir=swap.old.dir;swap=null;say();return} // stay with what plays
+					files.delete(i);if(i===cur)a.pause();return}
+				await new Promise(r=>setTimeout(r,1000*2**tries));
+			}
+		}
+	})();
+	return f;
+}
+// The other quality takes over in the middle of the song once it reaches a little past the place that is playing
+function take(f){
+	if(swap?.f!==f)return;
+	if(swap.i!==cur){swap=null;return}
+	if(!f.done&&f.at.length*f.sec<pos()+8)return;
+	const {i,old}=swap;swap=null;
+	if(!old.done)old.stop.abort();
+	files.set(i,f);put(i,pos());
+	if(f.done)fill();
+}
+function say(){
+	const b=$("kbps"),q=dir?320:160;
+	b.textContent=q+" kbps";b.setAttribute("aria-label",`Sound quality: ${q} kbps. Switch to ${480-q}`);
+	b.title=dir?"Best sound. Press for smaller files":"Smaller files. Press for the best sound";
+}
+function quality(d){
+	if(d===dir)return;
+	dir=d;try{localStorage.setItem(FINE,d?"320":"160")}catch{}
+	say();
+	if(!stream){
+		const t=pos(),on=!a.paused;
+		ready={i:-1,url:""};load(cur);if(t>1)a.currentTime=t;if(on)play();
+		return;
+	}
+	files.forEach((f,i)=>{if(i!==cur){f.stop.abort();files.delete(i)}});
+	const old=files.get(cur);
+	if(swap){ // changed back before the other one was in
+		swap.f.stop.abort();swap=null;
+		if(old?.dir===d){fill();return}
+	}
+	if(!old){fill();return}
+	files.delete(cur);const f=song(cur);files.set(cur,old);
+	swap={i:cur,old,f};
+}
+$("kbps").onclick=()=>quality(dir?"":"320/");
+say();
+function add(f,b){
+	if(f.n+b.length>f.buf.length){const g=new Uint8Array(Math.max(f.n+b.length,f.buf.length*2,1<<20));g.set(f.buf.subarray(0,f.n));f.buf=g}
+	f.buf.set(b,f.n);f.n+=b.length;
+	const d=f.buf;
+	if(f.pos<0){ // step over the ID3 tag
+		if(f.n<10)return;
+		f.pos=d[0]===73&&d[1]===68&&d[2]===51?10+(d[6]<<21|d[7]<<14|d[8]<<7|d[9]):0;
+	}
+	while(f.pos+4<=f.n){
+		const p=f.pos,v=d[p+1]>>3&3,kbps=[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320][d[p+2]>>4],hz=[44100,48000,32000][d[p+2]>>2&3];
+		if(d[p]!==255||(d[p+1]&0xe6)!==0xe2||v!==3||!kbps||!hz){f.pos++;continue} // not an MPEG-1 layer 3 frame
+		const size=Math.floor(144000*kbps/hz)+(d[p+2]>>1&1);
+		if(p+size>f.n)break;
+		f.sec=1152/hz;
+		const info=!f.at.length&&/Xing|Info/.test(String.fromCharCode(...d.subarray(p,p+44))); // a header frame, not sound
+		if(!info)f.at.push(p);
+		f.pos+=size;
+	}
+}
+const seg=()=>segs.findLast(s=>a.currentTime>=s.from-.01)||segs[0];
+function put(i,t){ // continue the stream from t seconds into song i; whatever was lined up after it is dropped
+	const f=files.get(i),s=segs.find(s=>s.i===i);
+	const n=f&&f.sec?Math.floor(t/f.sec):0;
+	segs=[s];tail={s,n,t};moved=true;
+	if(sb&&!sb.updating)clear();
+	pump();
+}
+function clear(){try{sb.abort();if(sb.buffered.length)sb.remove(0,Infinity)}catch(e){console.warn(e)}}
+function pump(){
+	if(!begun||!sb||sb.updating||!tail||media.readyState!=="open")return;
+	if(moved&&sb.buffered.length)return clear();
+	const b=sb.buffered,now=a.currentTime;
+	if(b.length&&now-b.start(0)>BEHIND*2)return sb.remove(0,now-BEHIND);
+	let f=song(tail.s.i);
+	if(moved){
+		if(!f.sec)return;
+		tail.n=Math.floor(tail.t/f.sec);
+		if(f.done)tail.n=Math.min(tail.n,f.at.length-1);
+		if(f.at.length<=tail.n)return; // not downloaded that far yet
+		sb.timestampOffset=tail.s.from+tail.n*f.sec;moved=false;
+	}
+	if(tail.s.from+tail.n*f.sec-now>AHEAD)return;
+	if(tail.n>=f.at.length){
+		if(!f.done)return;
+		const i=tail.s.i+1; // this song is all in: line the next one up right behind it
+		if(i>=T.length)return;
+		const s={i,from:tail.s.from+f.at.length*f.sec};
+		segs.push(s);tail={s,n:0,t:0};f=song(i);
+		if(!f.at.length)return;
+	}
+	const to=Math.min(f.at.length,tail.n+400);
+	try{sb.appendBuffer(f.buf.slice(f.at[tail.n],to<f.at.length?f.at[to]:f.pos));tail.n=to}
+	catch(e){if(e.name!=="QuotaExceededError")plain(e)}
+}
+function plain(e){ // give up on the stream and play file by file
+	if(!stream)return;
+	console.warn("stream",e);
+	const t=pos(),on=!a.paused;
+	stream=false;files.forEach(f=>f.stop.abort());files.clear();sb=media=tail=null;
+	load(cur);if(t>1)a.currentTime=t;if(on)play();
+}
+function open(){
+	media=new MediaSource();
+	media.addEventListener("sourceopen",()=>{
+		if(sb||!stream)return;
+		try{media.duration=END;sb=media.addSourceBuffer("audio/mpeg");sb.mode="sequence"}
+		catch(e){return plain(e)}
+		sb.addEventListener("updateend",pump);
+		sb.addEventListener("error",plain);
+		pump();
+	});
+	a.src=URL.createObjectURL(media);
+}
+a.addEventListener("error",()=>{if(stream)plain(a.error)});
+function moveOn(){ // the stream has run into the next song, or out of songs
+	if(!stream||!tail)return;
+	const s=seg(),f=files.get(s.i);
+	if(s.i!==cur){
+		cur=s.i;if(swap){swap.f.stop.abort();swap=null}setLyrics();announce();show();mark();
+		fill();
+		segs=segs.filter(x=>x.i>=cur);
+	}else if(cur===T.length-1&&f&&f.done&&pos()>=len()-.15){a.pause();load(0)}
+	pump();
+}
+a.addEventListener("timeupdate",moveOn);a.addEventListener("waiting",moveOn);
+// Where the current song is, whichever way it is played
+const pos=()=>stream?Math.max(0,a.currentTime-(segs.find(s=>s.i===cur)?.from||0)):a.currentTime;
+const len=()=>stream?T[cur][2]:a.duration||0;
+function go(t){
+	t=Math.min(Math.max(0,t),Math.max(0,len()-.3));
+	if(!stream){a.currentTime=t;return}
+	const s=segs.find(s=>s.i===cur),x=s.from+t,b=sb?sb.buffered:[];
+	let have=false;
+	for(let i=0;i<b.length;i++)if(!moved&&x>=b.start(i)&&x<b.end(i)-.1)have=true;
+	a.currentTime=x;
+	if(!have)put(cur,t);else pump();
+	place();
+}
+// Without the stream: the next track is fetched soon after this one starts, so that it is there even if the phone is locked by then
+let ready={i:-1,url:""},urls=[];
+async function preload(){
+	const i=cur+1;
+	if(stream||i>=T.length||ready.i===i||a.paused||!(a.currentTime>15||a.duration-a.currentTime<60))return;
+	const mine=ready={i,url:""};
+	urls=urls.filter(u=>u===a.src||URL.revokeObjectURL(u)); // free the tracks already played
+	try{
+		const b=await(await fetch(path(i))).blob();
+		if(ready===mine)urls.push(mine.url=URL.createObjectURL(new Blob([b],{type:"audio/mpeg"})));
+	}catch(e){console.warn(e)} // it then loads the ordinary way
+}
+a.addEventListener("timeupdate",preload);
+function load(i){
+	cur=(i+T.length)%T.length;
+	if(stream){ // a fresh stretch of the same stream, far from anything played before
+		if(swap){swap.f.stop.abort();swap=null}
+		drop(true);
+		if(!media)open();else base+=1e4;
+		segs=[{i:cur,from:base}];a.currentTime=base;
+		if(media.readyState==="open"||!a.paused)put(cur,0);else{tail={s:segs[0],n:0,t:0};moved=true}
+	}
+	else a.src=ready.i===cur&&ready.url||path(cur);
+	setLyrics();announce();
+	show();
+}
+// Lyrics: one line over the visualiser, words fading in as they are sung, the line before it lingering above
+const W=$("words"),LEAD=.3,HOLD=2.2; // seconds a word starts early, and seconds a finished line stays
+let shown=-1;
+const syl=w=>Math.max(1,(w.toLowerCase().replace(/[^a-z]/g,"").replace(/e$/,"").match(/[aeiouy]+/g)||[]).length);
+function setLyrics(){
+	L=(typeof LYRICS==="undefined"?null:LYRICS[T[cur][1]])||[];
+	st=L.map(l=>Math.min(l.t,l.w[0]));
+	end=L.map((l,i)=>Math.max(l.w.at(-1)+.35,st[i]+Math.min(((st[i+1]??T[cur][2])-st[i])*.88,l.x.split(" ").reduce((s,w)=>s+syl(w),0)*.3+.25)));
+	shown=-1;W.classList.add("gone");W.replaceChildren();
+	sheet.replaceChildren(...L.map((l,i)=>para(l,i&&st[i]-end[i-1]>2.5?"gap":"")));sheet.scrollTop=0;held=0;
+	look?.song();
+}
+function para(l,cls){
+	const p=document.createElement("p");
+	p.className=cls+(l.ai?" ai":"")+(l.x.length>42?" long":"");
+	l.x.split(" ").forEach((x,n)=>{const s=document.createElement("span");s.className="w";s.textContent=s.dataset.w=x;if(n)p.append(" ");p.append(s)});
+	if(l.echo){const e=document.createElement("small");e.textContent=l.echo;p.append(e)}
+	return p;
+}
+// The full lyrics: every line stays readable, the current one lights up word by word and is kept in view
+const sheet=$("lyrics");
+let held=0; // until when the reader's own scrolling is left alone
+function keepUp(now){
+	const p=sheet.children[Math.max(0,st.findLastIndex(s=>s<=pos()+LEAD))];
+	if(!p||sheet.hidden||!now&&performance.now()<held)return;
+	sheet.scrollTo({top:p.offsetTop-sheet.clientHeight*.36,behavior:now||still.matches?"instant":"smooth"});
+}
+for(const e of ["wheel","touchmove","pointerdown","keydown"])sheet.addEventListener(e,()=>{held=performance.now()+5000},{passive:true});
+function read(on){
+	reading=on;about();
+	if(on){held=0;keepUp(true);$("more").scrollIntoView({block:"nearest",behavior:still.matches?"instant":"smooth"})}
+}
+$("words-on").onclick=$("m-words").onclick=()=>read(!reading);
+$("shut").onclick=()=>{read(false);$($("mini").inert?"words-on":"m-words").focus({preventScroll:true})};
+function light(p,l,i,t){
+	const e=p.querySelector("small");
+	p.querySelectorAll(".w").forEach((w,n)=>w.classList.toggle("on",t>=l.w[n]-LEAD));
+	if(e)e.classList.toggle("on",t>=(l.mark?l.mark-1:end[i])-LEAD);
+}
+function sing(t){
+	let i=-1;while(i+1<L.length&&st[i+1]<=t+LEAD)i++;
+	const on=i>=0&&(t<end[i]+HOLD||L[i].mark||(st[i+1]??1e9)-end[i]<3.5)?i:-1;
+	if(on!==shown){
+		shown=on;W.classList.toggle("gone",on<0);
+		if(on>=0){
+			const q=on>0&&st[on]-end[on-1]<3?para(L[on-1],"prev"):null;
+			if(q)q.querySelectorAll(".w,small").forEach(e=>e.classList.add("on"));
+			const p=para(L[on],"line");
+			if(q)look?.dress(q,L[on-1],on-1);
+			look?.dress(p,L[on],on);
+			W.replaceChildren(...(q?[q]:[]),p);
+			void W.offsetWidth; // lay out once, so the first word fades in like the rest
+		}
+		[...sheet.children].forEach((p,n)=>p.classList.toggle("live",n===on));
+		if(on>=0)keepUp();
+	}
+	if(on<0)return;
+	light(W.lastChild,L[on],on,t);light(sheet.children[on],L[on],on,t);
+}
+// The visualiser listens to its own silent copy of the song. Nothing may touch the audio element that is heard:
+// a phone cuts any sound that passes through Web Audio, or is tapped for it, once its screen locks.
+const twin=new Audio();
+let part={};
+function setupAudio(){
+	if(ctx)return;
+	try{
+		ctx=new AudioContext();
+		an=ctx.createAnalyser();an.fftSize=256;an.smoothingTimeConstant=.8;
+		const hush=ctx.createGain();hush.gain.value=0;
+		ctx.createMediaElementSource(twin).connect(an);an.connect(hush);hush.connect(ctx.destination);
+	}
+	catch(e){ctx=null;an=null}
+}
+function follow(){ // keeps the copy in step, and off while nobody can see it
+	if(!an)return;
+	if(document.hidden||a.paused){twin.pause();if(document.hidden&&ctx.state==="running")ctx.suspend().catch(()=>{});return}
+	if(ctx.state!=="running")ctx.resume().catch(()=>{});
+	if(stream){ // made from what is downloaded so far, and again once it runs out or all of it is here
+		const f=files.get(cur),ends=f?f.at.length*f.sec:0;
+		if(!f||ends<pos()+1){twin.pause();return}
+		if(part.i!==cur||!part.done&&(f.done||part.ends<pos()+1)){
+			URL.revokeObjectURL(part.url);
+			part={i:cur,ends,done:f.done,url:URL.createObjectURL(new Blob([f.buf.slice(0,f.pos)],{type:"audio/mpeg"}))};
+			twin.src=part.url;
+		}
+	}
+	else if(twin.src!==a.src)twin.src=a.src;
+	if(!twin.seeking&&Math.abs(twin.currentTime-pos())>.15)twin.currentTime=pos();
+	if(twin.paused&&!twin.ended)twin.play().catch(()=>{});
+}
+for(const e of ["playing","pause","seeked","timeupdate"])a.addEventListener(e,follow);
+document.addEventListener("visibilitychange",follow);
+async function play(){
+	setupAudio();
+	if(!begun){begun=true;fill()}if(stream)pump();
+	const p=a.play();follow();
+	try{await p}
+	catch(e){console.warn(e)}
+}
+// Tells the phone that this is a music player, with what is playing
+const ms=navigator.mediaSession;
+if(ms)for(const [k,f] of [["play",()=>play()],["pause",()=>a.pause()],["previoustrack",()=>$("prev").click()],["nexttrack",()=>$("next").click()],["seekto",d=>go(d.seekTime)]])try{ms.setActionHandler(k,f)}catch{}
+function place(){ // the phone's own progress bar
+	if(ms&&ms.setPositionState&&len())try{ms.setPositionState({duration:len(),position:Math.min(len(),pos()),playbackRate:1})}catch{}
+}
+for(const e of ["playing","pause","seeked"])a.addEventListener(e,place);
+function announce(){
+	place();
+	if(ms&&window.MediaMetadata)ms.metadata=new MediaMetadata({title:T[cur][0],artist:"Red Trax",album:"Trained on Red Trax",artwork:[{src:new URL("cover.jpg",document.baseURI).href,sizes:"1400x1400",type:"image/jpeg"}]});
+}
+if(ms)for(const e of ["play","pause"])a.addEventListener(e,()=>{ms.playbackState=a.paused?"paused":"playing"});
+function toggle(){a.paused?play():a.pause()}
+$("play").onclick=$("m-play").onclick=toggle;
+$("prev").onclick=$("m-prev").onclick=()=>{if(pos()>3){go(0)}else{load(cur-1);mark()}play()};
+$("next").onclick=$("m-next").onclick=()=>{load(cur+1);play();mark()};
+// A link such as #social-pathology opens on that track; choosing a track puts its link in the address bar
+const linked=()=>T.findIndex(t=>"#"+slug(t)===location.hash);
+function mark(){try{history.replaceState(null,"","#"+slug(T[cur]))}catch{}}
+addEventListener("hashchange",()=>{const i=linked();if(i>=0&&i!==cur){const on=!a.paused;load(i);if(on)play()}});
+// A coming song opens its spot beside the list, and whatever is playing plays on
+soonRows.forEach((r,i)=>r.onclick=()=>{soon=soon===i?-1:i;read(false)});
+rows.forEach(r=>r.onclick=()=>{const i=+r.dataset.i;if(soon>=0){soon=-1;about()}if(i===cur&&a.src){toggle()}else{load(i);play();mark()}});
+a.addEventListener("ended",()=>{if(stream)return;if(cur<T.length-1){load(cur+1);play();mark()}else{load(0);show()}});
+a.addEventListener("play",show);a.addEventListener("pause",show);
+a.addEventListener("loadedmetadata",()=>{if(stream)return;T[cur][2]=a.duration;rows[cur].querySelector(".d").textContent=fmt(a.duration);$("dur").textContent=fmt(a.duration)});
+function paint(){
+	const d=len(),p=d?Math.min(100,pos()/d*100):0;
+	$("fill").style.width=$("m-fill").style.width=p+"%";$("knob").style.left=$("m-knob").style.left=p+"%";
+	$("cur").textContent=fmt(pos());$("dur").textContent=fmt(d);$("m-time").textContent=fmt(pos())+" / "+fmt(d);
+	for(const s of [seek,$("m-seek")]){s.setAttribute("aria-valuenow",Math.round(p));s.setAttribute("aria-valuetext",fmt(pos())+" of "+fmt(d))}
+	look?.paint();
+}
+a.addEventListener("timeupdate",()=>{if(!drag)paint()});
+const frac=(e,el=seek)=>{const r=el.getBoundingClientRect();return Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))};
+function seekTo(e,el){if(len()){go(frac(e,el)*len());paint()}}
+for(const s of [seek,$("m-seek")]){
+	s.addEventListener("pointerdown",e=>{drag=true;s.setPointerCapture(e.pointerId);seekTo(e,s)});
+	s.addEventListener("pointermove",e=>{if(drag)seekTo(e,s)});
+	s.addEventListener("pointerup",e=>{if(drag){drag=false;seekTo(e,s)}});
+	s.addEventListener("pointercancel",()=>{drag=false});
+	s.addEventListener("keydown",e=>{
+		if(e.key==="ArrowRight"){go(pos()+10);e.preventDefault()}
+		if(e.key==="ArrowLeft"){go(pos()-10);e.preventDefault()}
+	});
+}
+seek.addEventListener("pointermove",e=>{const h=$("hover");h.style.left=frac(e)*100+"%";h.textContent=fmt(frac(e)*len())});
+// The visualiser scrubs too, but only on its bars: the scene above them takes no clicks. A finger only seeks once it taps or moves sideways, so that the page can still be scrolled from here
+const viz=$("viz");let from=null; // where a finger landed, until it is clear that it means to seek
+// On the bars or just above: the tallest one near the pointer counts, so that the edge does not flicker with the music
+function onBars(e){
+	const r=viz.getBoundingClientRect(),i=Math.floor(frac(e,viz)*hats.length);
+	return r.bottom-e.clientY<=Math.max(40,12+r.height*Math.max(...hats.slice(Math.max(0,i-2),i+3).map(b=>b.y)));
+}
+const over=on=>{viz.classList.toggle("over",on);$("at").style.display=on?"block":"none"};
+viz.addEventListener("pointerdown",e=>{if(e.button||!viz.classList.contains("over")&&!onBars(e))return;viz.setPointerCapture(e.pointerId);if(e.pointerType==="touch")from=e;else{drag=true;seekTo(e,viz)}});
+viz.addEventListener("pointermove",e=>{
+	if(e.pointerType!=="touch"&&len()){const f=frac(e,viz),m=$("at");over(drag||onBars(e));m.style.left=f*100+"%";m.dataset.t=fmt(f*len());m.classList.toggle("left",f>.9)}
+	if(from){const x=Math.abs(e.clientX-from.clientX);if(x>8&&x>Math.abs(e.clientY-from.clientY)){from=null;drag=true}}
+	if(drag&&viz.hasPointerCapture(e.pointerId))seekTo(e,viz);
+});
+viz.addEventListener("pointerup",e=>{if(drag||from){drag=false;from=null;seekTo(e,viz)}});
+viz.addEventListener("pointerleave",()=>over(false));
+viz.addEventListener("pointercancel",()=>{drag=false;from=null});
+document.addEventListener("keydown",e=>{
+	if((e.key==="f"||e.key==="F")&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.repeat)return full(!isFull());
+	if(e.key==="Escape"&&isFull())return full(false);
+	if(e.target.closest("input"))return;
+	if(e.key===" "&&!e.target.closest("button")){toggle();e.preventDefault()} // on a button, the space bar presses that button
+	if(e.target.closest("[role=slider]")||e.metaKey||e.ctrlKey||e.altKey)return;
+	if(e.key==="ArrowRight")go(pos()+10);
+	if(e.key==="ArrowLeft")go(pos()-10);
+});
+// A click does not leave the focus on what was clicked: the next key would draw a ring around it, and the space bar would press it again.
+// Whoever moves with the keyboard keeps the focus (detail is 0 then)
+document.addEventListener("click",e=>{
+	const b=e.detail&&e.target.closest("button,[role=slider]");
+	if(b&&b===document.activeElement)b.blur();
+});
+// Fullscreen: the scene and the player fill the screen, and the tracks and the story are below them as always.
+// Where a page may not have the whole screen (iPhone), they fill the window instead
+const stageBox=document.querySelector(".stage"),fullOf=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const isFull=()=>stageBox.classList.contains("full");
+let resting=0,scrolled=0;
+// The controls step aside while a song plays and nobody touches anything
+function awake(){
+	stageBox.classList.remove("idle");clearTimeout(resting);
+	if(isFull())resting=setTimeout(()=>{
+		if(drag||scrollY>40||$("play").getAttribute("aria-label")!=="Pause"||stageBox.querySelector(matchMedia("(hover:hover)").matches?".deck:hover,:focus-visible":":focus-visible"))awake();
+		else stageBox.classList.add("idle");
+	},3000);
+}
+function showFull(on){
+	if(on===isFull())return;
+	const cols=document.querySelector(".cols"),below=scrollY>40,at=cols.getBoundingClientRect().top;
+	if(on)scrolled=scrollY;
+	stageBox.classList.toggle("full",on);document.documentElement.classList.toggle("filled",on);
+	const b=$("full"),name=on?"Leave fullscreen":"Fullscreen";b.setAttribute("aria-pressed",on);b.setAttribute("aria-label",name);b.title=name+" (F)";
+	// In: the scene from its top. Out: back to where one was, or, after scrolling down, the same spot stays in view
+	scrollTo({top:on?0:below?scrollY+cols.getBoundingClientRect().top-at:scrolled,behavior:"instant"});
+	awake();measure();
+}
+async function full(on){
+	if(!on){if(fullOf())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);showFull(false);return}
+	const all=document.documentElement,ask=all.requestFullscreen||all.webkitRequestFullscreen;
+	showFull(true);
+	if(ask)try{await ask.call(all)}catch(e){console.info("Filling the window instead of the screen:",e.message)}
+}
+$("full").onclick=()=>full(!isFull());
+// What the bars on the seek line mean: at once under the pointer or the focus, and with a tap
+$("share").onclick=e=>{const l=e.currentTarget.parentElement;l.classList.toggle("told")};
+document.addEventListener("pointerdown",e=>{if(!e.target.closest("#share"))document.querySelector(".line.told")?.classList.remove("told")});
+for(const e of ["fullscreenchange","webkitfullscreenchange"])document.addEventListener(e,()=>showFull(!!fullOf()));
+for(const e of ["pointermove","keydown"])document.addEventListener(e,()=>{if(isFull())awake()},{passive:true});
+// The first tap on a scene without controls only brings them back; it does not seek
+stageBox.addEventListener("pointerdown",e=>{if(!isFull())return;const was=stageBox.classList.contains("idle");awake();if(was&&e.pointerType==="touch")e.stopPropagation()},true);
+const cv=$("viz"),g=cv.getContext("2d"),still=matchMedia("(prefers-reduced-motion: reduce)");
+let buf=new Uint8Array(128),idle=0,dim=1,before=0;
+const hats=Array.from({length:64},()=>({y:0,v:0,hold:0})); // y: height 0 to 1, v: falling speed, hold: seconds left before it falls
+function size(){const r=window.devicePixelRatio||1;cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r}
+const vizRO=new ResizeObserver(size);vizRO.observe(cv);
+// How long the next picture can wait, in milliseconds. Drawing is the page's whole cost, so it is only done where it can be seen
+let inView=true,touched=0,painted=0,timer=0,asleep=false;
+function gap(now){
+	const idle=now-touched;
+	if(!a.paused)return inView?0:250;            // scrolled away: just enough to stay with the song
+	if(idle<1500)return inView?0:100;            // someone moves the pointer, scrolls or presses a key
+	return inView&&(idle<60000||look?.ready?.()===false)?50:Infinity; // paused: slowly, and after a minute not at all
+}
+function next(){
+	const wait=gap(performance.now());
+	asleep=wait===Infinity;
+	if(wait&&!asleep)timer=setTimeout(()=>{timer=0;requestAnimationFrame(draw)},wait-8);
+	else if(!asleep)requestAnimationFrame(draw);
+}
+function wake(){
+	touched=performance.now();
+	if(!timer&&!asleep)return;
+	clearTimeout(timer);timer=0;asleep=false;requestAnimationFrame(draw);
+}
+for(const e of ["pointermove","pointerdown","keydown","scroll","resize","visibilitychange"])addEventListener(e,wake,{passive:true,capture:true});
+for(const e of ["play","playing","pause","seeked","loadedmetadata"])a.addEventListener(e,wake);
+new IntersectionObserver(l=>{inView=l.at(-1).isIntersecting;wake()},{rootMargin:"80px"}).observe(document.querySelector(".screen"));
+function draw(now=0){
+	if(now-before<10&&now>before){requestAnimationFrame(draw);return} // 60 a second is plenty on a 120 Hz screen
+	// The words of the open lyrics light up in time even when the scene is out of sight
+	if(!inView&&reading&&!a.paused&&now-painted<240){sing(pos());requestAnimationFrame(draw);return}
+	painted=now;
+	const dt=Math.min(.1,Math.max(0,(now-before)/1000));before=now;
+	const w=cv.width,h=cv.height,n=64;
+	g.clearRect(0,0,w,h);
+	if(an&&!a.paused&&!twin.paused&&ctx.state==="running"){an.getByteFrequencyData(buf)}else{idle+=1.2*dt;for(let i=0;i<128;i++)buf[i]=still.matches?40:40+30*Math.sin(idle+i*.25)}
+	sing(pos());
+	look?.frame(pos(),dt,shown,buf);
+	if(look?.bars===false){next();return}
+	dim+=((shown<0?1:.42)-dim)*(1-Math.pow(.92,dt*60));g.globalAlpha=dim; // bars step back behind the words
+	const bw=w/n,px=h/cv.clientHeight||1;
+	const fade=(top,low)=>{const c=g.createLinearGradient(0,0,0,h);c.addColorStop(0,top);c.addColorStop(1,low);return c};
+	const played=fade("#ff5145","#a3241f"),ahead=fade("#7d2930","#43141a");
+	for(let i=0;i<n;i++){
+		const v=buf[Math.floor(i*1.6)]/255,bh=Math.max(2,v*h*.92);
+		g.fillStyle=i/n<(pos()/(len()||1))?played:ahead;
+		g.fillRect(i*bw+bw*.18,h-bh,bw*.64,bh);
+		// The hat: pushed up by the bar, rests a moment, then falls back onto it
+		const t=hats[i],top=bh/h;
+		if(top>=t.y){t.y=top;t.v=0;t.hold=.45}
+		else if(t.hold>0)t.hold-=dt;
+		else{t.v+=.9*dt;t.y-=t.v*dt;if(t.y<=top){t.y=top;t.v=0}}
+		g.fillStyle="#8c1a1d";
+		g.fillRect(i*bw+bw*.18,h-t.y*h-4*px,bw*.64,2*px);
+	}
+	next();
+}
+// Downloads: an ordinary browser download. While the page lives on claude.ai, that is blocked and its own save call is used instead
+const claudeSave=window.claude?.use?window.claude.use("downloads").catch(()=>null):null;
+async function save(file){
+	const c=claudeSave&&await Promise.race([claudeSave,new Promise(r=>setTimeout(r,3000,null))]);
+	if(c)return c.save(file);
+	const l=document.createElement("a"),url=URL.createObjectURL(file.data);
+	l.href=url;l.download=file.filename;document.body.append(l);l.click();l.remove();
+	setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+const CRC=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n});
+const crc32=b=>{let c=-1;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^-1)>>>0};
+// ID3v2.3 tags in front of the MP3, in place of any it already has. Text is UTF-16, for players of every age
+function tagged(b,i,art){
+	const text=(id,s)=>{
+		const f=new Uint8Array(13+s.length*2),v=new DataView(f.buffer);
+		for(let k=0;k<4;k++)f[k]=id.charCodeAt(k);
+		v.setUint32(4,3+s.length*2);f[10]=1;f[11]=255;f[12]=254;
+		for(let k=0;k<s.length;k++)v.setUint16(13+k*2,s.charCodeAt(k),true);
+		return f;
+	};
+	const seven=(f,o,n)=>{for(let k=3;k>=0;k--){f[o+k]=n&127;n>>=7}};
+	const frames=[["TIT2",T[i][0]],["TPE1","Red Trax"],["TPE2","Red Trax"],["TALB","Trained on Red Trax"],["TRCK",`${i+1}/${T.length}`],["TYER","2026"]].map(x=>text(...x));
+	if(art){ // the cover, as a JPEG
+		const f=new Uint8Array(24+art.length);
+		f.set([65,80,73,67]);new DataView(f.buffer).setUint32(4,14+art.length);
+		f.set(new TextEncoder().encode("image/jpeg"),11);f[22]=3;f.set(art,24);frames.push(f);
+	}
+	const old=b[0]===73&&b[1]===68&&b[2]===51?10+(b[6]<<21|b[7]<<14|b[8]<<7|b[9]):0;
+	const n=frames.reduce((s,f)=>s+f.length,0),out=new Uint8Array(10+n+b.length-old);
+	out.set([73,68,51,3,0,0]);seven(out,6,n);
+	let o=10;for(const f of frames){out.set(f,o);o+=f.length}
+	out.set(b.subarray(old),o);
+	return out;
+}
+// A plain zip without compression, since MP3 does not shrink. files: [name, bytes]
+function zip(files){
+	const now=new Date(),time=now.getHours()<<11|now.getMinutes()<<5|now.getSeconds()>>1,date=(now.getFullYear()-1980)<<9|(now.getMonth()+1)<<5|now.getDate();
+	const out=[],dir=[];let at=0,dirSize=0;
+	for(const [name,b] of files){
+		const n=new TextEncoder().encode(name),head=(size,sig,skip)=>{
+			const v=new DataView(new ArrayBuffer(size));let o=skip;
+			v.setUint32(0,sig,true);if(skip===6)v.setUint16(4,20,true);
+			for(const x of [20,0x800,0,time,date]){v.setUint16(o,x,true);o+=2}
+			for(const x of [crc,b.length,b.length]){v.setUint32(o,x,true);o+=4}
+			v.setUint16(o,n.length,true);return v;
+		},crc=crc32(b);
+		out.push(head(30,0x04034b50,4),n,b);
+		const c=head(46,0x02014b50,6);c.setUint32(42,at,true);dir.push(c,n);
+		at+=30+n.length+b.length;dirSize+=46+n.length;
+	}
+	const e=new DataView(new ArrayBuffer(22));
+	e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,dirSize,true);e.setUint32(16,at,true);
+	return new Blob([...out,...dir,e]);
+}
+async function bytes(i,onPart){
+	const r=await saved(i)||await fetch(path(i));if(!r.ok)throw new Error("HTTP "+r.status);
+	const rd=r.body.getReader(),parts=[];let n=0;
+	for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;onPart(value.length)}
+	const b=new Uint8Array(n);let o=0;for(const p of parts){b.set(p,o);o+=p.length}
+	return b;
+}
+async function download(btn,label,tracks,build){
+	const buttons=[$("all"),...list.querySelectorAll(".dl")],total=tracks.reduce((s,i)=>s+T[i][2]*(dir?40000:20000),0);let got=0;
+	buttons.forEach(b=>b.disabled=true);label("0%");
+	try{
+		const data=[],art=await fetch("cover.jpg").then(async r=>r.ok?new Uint8Array(await r.arrayBuffer()):null).catch(()=>null);
+		for(const i of tracks)data.push(tagged(await bytes(i,n=>{got+=n;label(Math.min(99,Math.floor(got/total*100))+"%")}),i,art));
+		label("100%");await save(build(data));label(null);
+	}catch(e){
+		console.warn(e);
+		if(e&&e.code==="declined")label(null);
+		else{label("Failed");await new Promise(r=>setTimeout(r,2500));label(null)}
+	}
+	buttons.forEach(b=>b.disabled=false);
+}
+list.querySelectorAll(".dl").forEach(b=>b.onclick=()=>{
+	const i=+b.dataset.i;
+	download(b,s=>{if(s)b.textContent=s;else b.innerHTML=ARROW},[i],([d])=>({filename:`Red Trax - ${T[i][0]}.mp3`,data:new Blob([d])}));
+});
+$("all").onclick=()=>download($("all"),s=>{$("all").querySelector("span").textContent=s||"Download all"},T.map((_,i)=>i),
+	d=>({filename:"Trained on Red Trax.zip",data:zip(d.map((b,i)=>[`${String(i+1).padStart(2,"0")} ${T[i][0]}.mp3`,b]))}));
+// The top bar folds to a slim one as the page scrolls. When the player reaches it, the player slides up into the bar and stays
+const head=document.querySelector("header");
+let fold=()=>{};
+function measure(){
+	const H=head.offsetHeight,slim=parseFloat(getComputedStyle(head).getPropertyValue("--slim"));
+	head.style.setProperty("--tall",H+"px");
+	head.style.setProperty("--links",$("links").offsetWidth+24+"px");
+	document.documentElement.style.setProperty("--h",slim+"px"); // what a link has to stay clear of
+	fold=()=>{
+		const p=H>slim?Math.min(1,Math.max(0,scrollY/(H-slim))):1,line=Math.min(...[seek,$("play")].map(e=>e.getBoundingClientRect().top));
+		// 0 when the play button or the seek bar touches the slim bar, 1 when that has mostly gone under
+		const join=Math.min(1,Math.max(0,(slim-line)/44)),small=join>.5;
+		head.style.setProperty("--fold",p.toFixed(3));head.style.setProperty("--join",join.toFixed(3));
+		head.classList.toggle("joining",join>0);
+		if(small!==head.classList.contains("small")){head.classList.toggle("small",small);$("mini").inert=!small;if(small)menu(false)}
+		$("links").inert=small&&getComputedStyle($("links")).visibility==="hidden";
+	};
+	fold();
+}
+const menu=on=>{$("menu").setAttribute("aria-expanded",on);head.classList.toggle("open",on)};
+$("menu").onclick=()=>menu(!head.classList.contains("open"));
+$("links").onclick=e=>{
+	const to=e.target.closest("button")?.dataset.to;if(!to)return;
+	menu(false);
+	const at={tracks:$("tracks"),story:$("info"),intro:$("intro"),album:$("total")}[to];
+	at.scrollIntoView({behavior:still.matches?"auto":"smooth",block:to==="album"?"center":"start"});
+	if(to==="album")$("all").click();
+};
+const headRO=new ResizeObserver(measure);headRO.observe(head);document.fonts?.ready.then(measure); // the links are narrower or wider once their font is in
+addEventListener("scroll",()=>{fold();if(isFull())awake()},{passive:true});
+look=SCENES({$,T,a,W,fmt,still,pos,len,go,load,play,mark,read,lines:()=>L,starts:()=>st,ends:()=>end,file:()=>T[cur][1]});
+resume();fill();paint();requestAnimationFrame(draw);
+addEventListener("claude:export",e=>e.detail.setRows("#list",T.map((t,i)=>({"#":i+1,"Track":t[0],"Length":fmt(t[2]),"Story":STORY[t[1]]||"","About":ABOUT[t[1]]||""}))));
+}
+</script>
+</body>
+</html>

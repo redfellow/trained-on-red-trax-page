@@ -191,3 +191,17 @@ header{--slim:52px;--art:28;height:68px;padding:0 16px;gap:11px}
 .full.idle :is(.deck,#full){opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){#full,.full .deck{transition:none}}
 @media(max-width:699px){.full #words{bottom:205px}}
+/* Flying through a song (flight.js): the hall fills the screen, the words and the controls lie on top */
+#flight{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;z-index:1}
+#flight[hidden],#fly[hidden]{display:none}
+.idle #flight{cursor:none}
+.flying #viz,.flying #scene{visibility:hidden}
+#fly{position:absolute;z-index:4;top:14px;right:calc(var(--pad) + 41px);height:44px;padding:0 18px 0 14px;border:0;border-radius:22px;background:#0b0706a6;color:var(--ink);font:400 16px var(--sans);display:flex;align-items:center;gap:9px;cursor:pointer;transition:opacity .4s}
+#fly:hover{background:#0b0706e6}
+#fly:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#fly svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.full #fly{top:max(14px,env(safe-area-inset-top))}
+.full.idle #fly{opacity:0;pointer-events:none}
+#how{position:absolute;z-index:4;left:0;right:0;top:max(76px,14%);margin:0;text-align:center;font:400 clamp(18px,1.7vw,24px)/1.4 var(--sans);color:var(--ink);text-shadow:0 1px 14px #000;pointer-events:none}
+.flying .deck{background:linear-gradient(#0b070600,#0b0706d9 45%)}
+@media(prefers-reduced-motion:reduce){#fly{transition:none}}

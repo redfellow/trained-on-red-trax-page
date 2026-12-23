@@ -163,7 +163,8 @@ footer{margin-top:28px;color:var(--soft);font-size:13px}
 </header>
 
 <section class="stage" aria-label="Player">
-<div class="screen"><div id="scene" aria-hidden="true"></div><canvas id="viz" aria-hidden="true"></canvas><div id="at"></div><div id="kick" class="tag" aria-hidden="true"></div><div id="words" class="gone" role="group" aria-label="Lyrics"></div><div id="again" class="card" hidden></div><div id="dark" class="card" hidden></div></div>
+<div class="screen"><div id="scene" aria-hidden="true"></div><canvas id="flight" aria-hidden="true" hidden></canvas><canvas id="viz" aria-hidden="true"></canvas><div id="at"></div><div id="kick" class="tag" aria-hidden="true"></div><div id="words" class="gone" role="group" aria-label="Lyrics"></div><div id="again" class="card" hidden></div><div id="dark" class="card" hidden></div></div>
+<button id="fly" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.500 21 3l-6.500 18-3.500-7.500z M11 13.500 21 3"/></svg><span>Fly through it</span></button><p id="how" aria-live="polite"></p>
 <button id="full" aria-label="Fullscreen" aria-pressed="false" title="Fullscreen (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="out" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
 <div class="deck">
 <div class="keys"><button id="prev" class="skip" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h2.5v14H5zM20 5v14L9 12z"/></svg></button><button id="play" class="play" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><button id="next" class="skip" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.500 5H19v14h-2.500zM4 5v14l11-7z"/></svg></button></div>
@@ -627,6 +628,8 @@ function setLyrics(){
 	shown=-1;W.classList.add("gone");W.replaceChildren();
 	sheet.replaceChildren(...L.map((l,i)=>para(l,i&&st[i]-end[i-1]>2.5?"gap":"")));sheet.scrollTop=0;held=0;
 	look?.song();
+	if(flying&&!flies())fly(false);else if(flying&&flight){fly(false);fly(true)}
+	flyButton();
 }
 function para(l,cls){
 	const p=document.createElement("p");
@@ -811,6 +814,7 @@ function showFull(on){
 	if(on===isFull())return;
 	const cols=document.querySelector(".cols"),below=scrollY>40,at=cols.getBoundingClientRect().top;
 	if(on)scrolled=scrollY;
+	if(!on&&flying)fly(false);
 	stageBox.classList.toggle("full",on);document.documentElement.classList.toggle("filled",on);
 	const b=$("full"),name=on?"Leave fullscreen":"Fullscreen";b.setAttribute("aria-pressed",on);b.setAttribute("aria-label",name);b.title=name+" (F)";
 	// In: the scene from its top. Out: back to where one was, or, after scrolling down, the same spot stays in view
@@ -824,13 +828,44 @@ async function full(on){
 	if(ask)try{await ask.call(all)}catch(e){console.info("Filling the window instead of the screen:",e.message)}
 }
 $("full").onclick=()=>full(!isFull());
+// A song that can be flown through (flight.js). One steers its light; the song, the words and the controls stay as they are
+const FLIGHTS={"13.mp3":["flight-screens.jpg","flight-album.jpg"]},sky=$("flight");
+let flight=null,flying=false,came=0;
+const flies=()=>!!FLIGHTS[T[cur][1]]&&!!window.WebGL2RenderingContext;
+function flyButton(){$("fly").hidden=!flies();$("fly").querySelector("span").textContent=flying?"Back to the painting":"Fly through it"}
+async function fly(on){
+	if(on===flying||on&&!flies())return;
+	flying=on;stageBox.classList.toggle("flying",on);flyButton();clearTimeout(came);$("how").textContent="";
+	if(!on){flight?.stop();flight=null;sky.hidden=true;document.querySelector("#flight").replaceWith(sky);wake();return}
+	const file=T[cur][1];if(a.paused)play();full(true);
+	try{
+		if(!window.FLIGHT)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="flight.js";s.onload=ok;s.onerror=()=>no(new Error("flight.js did not load"));document.head.append(s)});
+		if(!flying||T[cur][1]!==file)return;
+		const c=document.createElement("canvas");c.id="flight";c.setAttribute("aria-hidden","true");steer(c);document.querySelector("#flight").replaceWith(c);
+		flight=window.FLIGHT(c,{file,lines:L,art:FLIGHTS[file]});
+		if(!flight)throw new Error("no WebGL2 here");
+		$("how").textContent=matchMedia("(hover:hover)").matches?"Steer the light. Hold to fly faster.":"Drag to steer the light. A second finger flies faster.";
+		came=setTimeout(()=>{$("how").textContent=""},6500);awake();
+	}
+	catch(e){console.warn("The flight can't be shown here:",e);fly(false);$("fly").hidden=true}
+}
+$("fly").onclick=()=>fly(!flying);
+function steer(c){
+	const at=e=>{const r=c.getBoundingClientRect();flight?.aim((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},down=new Set();
+	c.addEventListener("pointermove",e=>{if(e.pointerType==="mouse"||down.has(e.pointerId)&&[...down][0]===e.pointerId)at(e)});
+	c.addEventListener("pointerdown",e=>{if(e.button)return;down.add(e.pointerId);c.setPointerCapture(e.pointerId);if(down.size===1)at(e);flight?.fast(e.pointerType==="mouse"||down.size>1)});
+	for(const n of ["pointerup","pointercancel"])c.addEventListener(n,e=>{down.delete(e.pointerId);flight?.fast(down.size>1)});
+	c.addEventListener("contextmenu",e=>e.preventDefault());
+}
 // What the bars on the seek line mean: at once under the pointer or the focus, and with a tap
 $("share").onclick=e=>{const l=e.currentTarget.parentElement;l.classList.toggle("told")};
 document.addEventListener("pointerdown",e=>{if(!e.target.closest("#share"))document.querySelector(".line.told")?.classList.remove("told")});
 for(const e of ["fullscreenchange","webkitfullscreenchange"])document.addEventListener(e,()=>showFull(!!fullOf()));
-for(const e of ["pointermove","keydown"])document.addEventListener(e,()=>{if(isFull())awake()},{passive:true});
+// While flying, the pointer steers: the controls only come when it goes down to them or stops at the top
+const steering=e=>flying&&e.target?.id==="flight"&&e.clientY>90&&e.clientY<innerHeight-120;
+for(const e of ["pointermove","keydown"])document.addEventListener(e,e=>{if(isFull()&&!steering(e))awake()},{passive:true});
 // The first tap on a scene without controls only brings them back; it does not seek
-stageBox.addEventListener("pointerdown",e=>{if(!isFull())return;const was=stageBox.classList.contains("idle");awake();if(was&&e.pointerType==="touch")e.stopPropagation()},true);
+stageBox.addEventListener("pointerdown",e=>{if(!isFull())return;const was=stageBox.classList.contains("idle");awake();if(was&&e.pointerType==="touch"&&!flying)e.stopPropagation()},true);
 const cv=$("viz"),g=cv.getContext("2d"),still=matchMedia("(prefers-reduced-motion: reduce)");
 let buf=new Uint8Array(128),idle=0,dim=1,before=0;
 const hats=Array.from({length:64},()=>({y:0,v:0,hold:0})); // y: height 0 to 1, v: falling speed, hold: seconds left before it falls
@@ -868,6 +903,11 @@ function draw(now=0){
 	g.clearRect(0,0,w,h);
 	if(an&&!a.paused&&!twin.paused&&ctx.state==="running"){an.getByteFrequencyData(buf)}else{idle+=1.2*dt;for(let i=0;i<128;i++)buf[i]=still.matches?40:40+30*Math.sin(idle+i*.25)}
 	sing(pos());
+	if(flight){
+		const w=W.classList.contains("gone")?null:W.querySelector("p:last-child")?.getBoundingClientRect(),r=stageBox.getBoundingClientRect();
+		flight.words(!!w,w&&[(w.left+w.width/2-r.left)/r.width,1-(w.top+w.height/2-r.top)/r.height,Math.max(.12,w.width/r.width*.62),Math.max(.09,w.height/r.height*1.1)]);
+		flight.frame(pos(),a.paused?0:dt,!a.paused,dt*1000);next();return;
+	}
 	look?.frame(pos(),dt,shown,buf);
 	if(look?.bars===false){next();return}
 	dim+=((shown<0?1:.42)-dim)*(1-Math.pow(.92,dt*60));g.globalAlpha=dim; // bars step back behind the words

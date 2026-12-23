@@ -140,8 +140,9 @@ ol{list-style:none;margin:0;padding:0}
 @media(max-width:600px){#m-prev,#m-next{display:none}.now{grid-template-columns:auto minmax(0,1fr)}.now .nav{grid-column:1/-1}}
 #total{display:flex;align-items:center;white-space:nowrap;gap:16px;padding:10px 64px 10px 59px;color:var(--soft);font-weight:500;font-variant-numeric:tabular-nums}
 #total .d{margin-left:auto;color:var(--ink);font-size:14px;line-height:24px}
-@media(hover:none) and (pointer:coarse){footer{display:none}}
-footer{margin-top:28px;color:var(--soft);font-size:13px}
+@media(hover:none) and (pointer:coarse){footer .tip{display:none}}
+footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:28px;color:var(--soft);font-size:13px}
+.version{margin-left:auto}
 </style>
 <link rel="stylesheet" href="scenes.css">
 <link rel="stylesheet" href="page.css">
@@ -188,7 +189,7 @@ footer{margin-top:28px;color:var(--soft);font-size:13px}
 <p>I see it everywhere, and I catch myself taking the same shortcuts. It’s all too easy.</p></div>
 <div><p>So, in keeping with the theme, I let an AI sing my lyrics out loud to the tune of music I wrote in the early 2000s.</p>
 <p class="by">- Red Trax</p></div></div></section>
-<footer>Space plays and pauses, left and right arrows skip 10 seconds.</footer>
+<footer><span class="tip">Space plays and pauses, left and right arrows skip 10 seconds.</span><span class="version">Version 1.0.1</span></footer>
 </main>
 <audio id="a" preload="metadata"></audio>
 <script src="lyrics.js"></script>

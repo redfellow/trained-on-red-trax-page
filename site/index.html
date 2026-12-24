@@ -144,8 +144,8 @@ ol{list-style:none;margin:0;padding:0}
 footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:28px;color:var(--soft);font-size:13px}
 .version{margin-left:auto}
 </style>
-<link rel="stylesheet" href="scenes.css?v=1.0.7">
-<link rel="stylesheet" href="page.css?v=1.0.7">
+<link rel="stylesheet" href="scenes.css?v=1.0.8">
+<link rel="stylesheet" href="page.css?v=1.0.8">
 </head>
 <body>
 <main>
@@ -164,7 +164,7 @@ footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:28px;color:var(--soft
 </header>
 
 <section class="stage" aria-label="Player">
-<div class="screen"><div id="scene" aria-hidden="true"></div><canvas id="flight" aria-hidden="true" hidden></canvas><canvas id="viz" aria-hidden="true"></canvas><div id="at"></div><div id="kick" class="tag" aria-hidden="true"></div><div id="words" class="gone" role="group" aria-label="Lyrics"></div><div id="again" class="card" hidden></div><div id="dark" class="card" hidden></div></div>
+<div class="screen"><div id="scene" aria-hidden="true"></div><canvas id="flight" aria-hidden="true" hidden></canvas><canvas id="viz" aria-hidden="true"></canvas><div id="at"></div><div id="kick" class="tag" aria-hidden="true"></div><div id="words" class="gone" role="group" aria-label="Lyrics"></div><div id="again" class="card" hidden></div></div>
 <button id="fly" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.500 21 3l-6.500 18-3.500-7.500z M11 13.500 21 3"/></svg><span>Fly through it</span></button><p id="how" aria-live="polite"></p>
 <button id="full" aria-label="Fullscreen" aria-pressed="false" title="Fullscreen (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="out" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
 <div class="deck">
@@ -189,21 +189,21 @@ footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:28px;color:var(--soft
 <p>I see it everywhere, and I catch myself taking the same shortcuts. It’s all too easy.</p></div>
 <div><p>So, in keeping with the theme, I let an AI sing my lyrics out loud to the tune of music I wrote in the early 2000s.</p>
 <p class="by">- Red Trax</p></div></div></section>
-<footer><span class="tip">Space plays and pauses, left and right arrows skip 10 seconds.</span><span class="version">Version 1.0.7</span></footer>
+<footer><span class="tip">Space plays and pauses, left and right arrows skip 10 seconds.</span><span class="version">Version 1.0.8</span></footer>
 </main>
 <audio id="a" preload="metadata"></audio>
-<script src="lyrics.js?v=1.0.7"></script>
-<script src="score.js?v=1.0.7"></script><script src="pieces.js?v=1.0.7"></script>
-<script src="moves.js?v=1.0.7"></script>
-<script src="parts.js?v=1.0.7"></script>
-<script src="stage.js?v=1.0.7"></script><script src="effects.js?v=1.0.7"></script><script src="scenes.js?v=1.0.7"></script>
+<script src="lyrics.js?v=1.0.8"></script>
+<script src="score.js?v=1.0.8"></script><script src="pieces.js?v=1.0.8"></script>
+<script src="moves.js?v=1.0.8"></script>
+<script src="parts.js?v=1.0.8"></script>
+<script src="stage.js?v=1.0.8"></script><script src="effects.js?v=1.0.8"></script><script src="scenes.js?v=1.0.8"></script>
 <script>
 {
 const T=[
+["The Face of Singularity","13.mp3",253.2],
 ["Name a Price","02.mp3",217.2],
 ["Forty Cycles (2026 Remix)","01.mp3",352.8],
 ["First Person","04.mp3",268.0],
-["The Face of Singularity","13.mp3",253.2],
 ["Lose Your Voice","03.mp3",305.96],
 ["Social Pathology","09.mp3",372.4135],
 ["Legacy Account","05.mp3",321.6],
@@ -322,7 +322,7 @@ function about(){
 	for(const b of [$("words-on"),$("m-words")]){b.disabled=!L.length;b.setAttribute("aria-expanded",on)}
 }
 wide.addEventListener("change",()=>{about();keepUp(true)});
-// The song and the spot in it are remembered in this browser, so that a refresh comes back to them, paused
+// The song and the spot in it are remembered in this browser, so that a refresh comes back to them
 const SPOT="red-trax-page-spot";
 let back=false,noted=0; // whether the old spot has been restored, and when the last one was written down
 function note(){
@@ -330,14 +330,14 @@ function note(){
 	noted=performance.now();
 	try{localStorage.setItem(SPOT,JSON.stringify({song:T[cur][1],at:Math.round(pos()*10)/10}))}catch{} // blocked, as in some private windows
 }
-function resume(){ // a link to a song wins over the remembered one
+function resume(){ // opened: the song in the link, or the first one, from its start. Refreshed: where it was
 	let old=null;
 	try{old=JSON.parse(localStorage.getItem(SPOT))}catch{}
-	const here=T.findIndex(t=>t[1]===old?.song),link=linked(),i=link>=0?link:Math.max(0,here);
+	const again=performance.getEntriesByType("navigation")[0]?.type==="reload",here=again?T.findIndex(t=>t[1]===old?.song):-1,link=linked(),i=link>=0?link:Math.max(0,here);
 	load(i);
 	if(i===here&&old.at>0&&old.at<T[i][2]){if(stream)go(old.at);else a.currentTime=old.at;look?.returned(old.at)}
 	back=true;
-	if(!(old?.at>0))greet();
+	if($("again").hidden)greet(); // not over a question that waits for an answer
 }
 a.addEventListener("timeupdate",()=>{if(performance.now()-noted>1000)note()});
 for(const e of ["pause","seeked"])a.addEventListener(e,note);
@@ -732,7 +732,7 @@ function announce(){
 	if(ms&&window.MediaMetadata)ms.metadata=new MediaMetadata({title:T[cur][0],artist:"Red Trax",album:"Trained on Red Trax",artwork:[{src:new URL("cover.jpg",document.baseURI).href,sizes:"1400x1400",type:"image/jpeg"}]});
 }
 if(ms)for(const e of ["play","pause"])a.addEventListener(e,()=>{ms.playbackState=a.paused?"paused":"playing"});
-// Someone who has not listened here before hears the music without looking for the button. Browsers mostly allow sound
+// The music starts when the page is opened, without looking for the button. Browsers mostly allow sound
 // only after a click, a tap or a key, so if it cannot start by itself, it starts at the first one, wherever it lands.
 function greet(){
 	const first=e=>{

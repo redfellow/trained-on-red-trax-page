@@ -205,16 +205,15 @@ function voices(board){
 }
 const boardRO=new ResizeObserver(score);boards.forEach(b=>boardRO.observe(b));
 
-// ---- What the page says to you: when you come back to Legacy Account, and in the middle of the night
+// ---- What the page says to you: when you come back to Legacy Account
 function card(box,lines,buttons){
 	box.replaceChildren(...lines.map(([c,t])=>el("p",c,t)));
 	const d=el("div");
 	for(const [t,f,c] of buttons){const b=el("button","btn "+(c||""),t);b.onclick=()=>{box.hidden=true;f()};d.append(b)}
 	box.append(d);box.hidden=false;
 }
-const again=$("again"),dark=$("dark");
+const again=$("again");
 function ask(t){card(again,[["hi","Hello, sweetheart."],["","Would you like to continue with your father's account?"],["at",`Legacy Account. You stopped at ${fmt(t)}.`]],[[`Continue from ${fmt(t)}`,()=>P.play(),"go"],["I'd prefer to create my own",()=>{P.load(0);P.play();P.mark()}]])}
-function night(){root.classList.add("night");card(dark,[["hi","Are you awake?"],["","It's three fifteen. I've dimmed your screen."]],[["Turn the light back on",()=>root.classList.remove("night"),"go"]])}
 a.addEventListener("play",()=>{again.hidden=true});
 
 const api={
@@ -233,6 +232,5 @@ const api={
 	ready:()=>!(stage&&LIVE.has(song))||!screen.dataset.pic||stage.quality().pic===screen.dataset.pic, // the right painting is on
 	returned(t){if(song==="legacy"&&get("ending",false)&&t>5&&P.len()-t>8)ask(t)},
 };
-if(new Date().getHours()===3)night();
 return api;
 }

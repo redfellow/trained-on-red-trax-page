@@ -114,7 +114,9 @@ vec4 roto(vec2 px){
  return vec4(textureGrad(art,(g+vec2(1085.,500.)-cell*.5)/vec2(1536.,1024.),vec2(more.z/1536.,0.),vec2(0.,more.z/1024.)).rgb*(1.+.3*now.y),1.);
 }
 vec4 rings(vec2 px){
- float t=now.x;vec2 a=vec2(1060.+300.*sin(t*.93),440.+230.*cos(t*.71)),b=vec2(1100.+320.*sin(t*.67+2.),470.+240.*cos(t*1.07+1.));
+ // Sample the interference on a 320 by 200 grid behind the full-resolution painting.
+ px=(floor(px/vec2(4.8,5.12))+.5)*vec2(4.8,5.12);
+ float t=now.x;vec2 a=more.xy,b=more.zw;
  float w=46.,u=length(px-a)-now.z*w,v=length(px-b)+now.z*w,e=1.6;
  float A=smoothstep(-e,e,abs(mod(u,w*2.)-w)-w*.5),B=smoothstep(-e,e,abs(mod(v,w*2.)-w)-w*.5),x=A+B-2.*A*B;
  vec3 c=mix(vec3(.02,.006,.006),mix(RED*.85,ICE*.8,smoothstep(.35,.65,.5+.5*sin(length(px-vec2(1282.,400.))*.006-t*1.5))),x);
@@ -128,16 +130,22 @@ vec4 blast(vec2 px){
 // Fire the way it was done on a 286: rows of heat that climb, cool and flicker, in four colours
 vec3 heat(float h){return h<.33?mix(vec3(0.),vec3(.75,.05,.01),h*3.):h<.66?mix(vec3(.75,.05,.01),vec3(1.,.55,.06),h*3.-1.):mix(vec3(1.,.55,.06),vec3(1.,.97,.75),min(1.,h*3.-2.));}
 float soft(vec2 p){vec2 a=floor(p),b=fract(p);b=b*b*(3.-2.*b);return mix(mix(hash(a),hash(a+vec2(1.,0.)),b.x),mix(hash(a+vec2(0.,1.)),hash(a+1.),b.x),b.y);}
-vec4 fire(vec2 uv){
+// The glass of the monitor holds it on three sides; only the top is open
+vec4 fire(vec2 uv,vec2 px){
  vec2 q=(floor(uv*vec2(72.,96.))+.5)/vec2(72.,96.);float up=1.-q.y,t=now.x;
  float n=.55*soft(vec2(q.x*7.,q.y*6.+t*3.4))+.30*soft(vec2(q.x*15.,q.y*12.+t*5.6))+.15*soft(vec2(q.x*31.,q.y*24.+t*8.));
- float side=1.-pow(abs(q.x-.5)*2.,3.),h=clamp((n*1.75+.35-up*(1.75-.45*now.y)/max(more.x,.05)-pow(abs(q.x-.5)*2.,2.5)*up*1.9)*side,0.,1.);
- h=floor(h*12.)/12.;return vec4(heat(h),smoothstep(0.,.35,h));
+ float side=1.-pow(abs(q.x-.5)*2.,3.),h=clamp((n*1.75+.18-.9*smoothstep(.72,.98,up)-up*(1.75-.45*now.y)/max(more.x,.05)-pow(abs(q.x-.5)*2.,2.5)*up*1.9)*side,0.,1.);
+ vec2 g=(px-vec2(952.,474.-.045*(px.x-952.)))/vec2(116.,113.);g.y=max(g.y,0.);g=g*g*g;float glass=1.-smoothstep(.86,1.04,dot(g,g));
+ h=floor(h*12.)/12.;return vec4(heat(h),smoothstep(0.,.35,h)*glass);
 }
 vec4 globe(vec2 uv){
- vec2 q=uv*2.-1.;float l=dot(q,q);if(l>1.)return vec4(0);
- vec3 n=vec3(q,sqrt(1.-l));float d=max(0.,dot(n,normalize(vec3(-.45,-.6,.65)))),s=pow(d,22.);
- return vec4((more.rgb*(.10+.95*d)+vec3(1.)*s*.9)*(.8+.3*now.y),1.)*(1.-smoothstep(.88,1.,l));
+ // A 12-pixel sprite with eight shade levels and a fixed checker dither.
+ vec2 cell=floor(uv*12.),q=(cell+.5)/6.-1.;
+ float l=dot(q,q);if(l>1.)return vec4(0);
+ vec3 n=vec3(q,sqrt(1.-l));
+ float d=max(0.,dot(n,normalize(vec3(-.45,-.6,.65))));
+ float shade=floor(d*7.+.25+.5*mod(cell.x+cell.y,2.))/7.;
+ return vec4((more.rgb*(.10+.95*shade)+vec3(.9)*smoothstep(.88,1.,d))*(.8+.3*now.y),1.);
 }
 // Unreal, Future Crew, Assembly 1992: a grid that sinks into a hole. more.w takes the camera from the rim to straight above and down into it
 vec4 worm(vec2 px){
@@ -171,7 +179,7 @@ void main(){
  if(kind==8)c=rings(px);
  if(kind==9)c=blast(px);
  if(kind==10)c=more; // one plain colour
- if(kind==12)c=fire(uv);
+ if(kind==12)c=fire(uv,px);
  if(kind==13)c=globe(uv);
  if(kind==14)c=tape(px);
  if(kind==15)c=worm(px);

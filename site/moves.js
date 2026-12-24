@@ -34,9 +34,11 @@ function glenz(d,m,s,much,stay=8.4){
  const X=1085,F=1500,beat=m.kick*m.pulse,phase=mod(m.b,2)/2,hop=s<0?0:4*phase*(1-phase),land=exp(-min(phase,1-phase)*14),leave=ease((s-stay)/1.4),drop=ease((.55-s)/.9);
  d.effect('flat',[[0,0],[d.W,0],[0,d.H],[d.W,d.H]],{near:.2,alpha:.92*much,more:[.008,.003,.004,1]});
  // The board, seen a little from above. It sinks away when the solid stays in the air
- const board=(x,z)=>{const k=F/(F+z+260);return [X+x*k,566+leave*600+16*land*(1-leave)-z*.36*k]},n=8,w=92;
+ // Each landing sends one low wave through the shared tile corners.
+ const ripple=(x,z)=>{const u=phase-hypot(x,z)/920;return u>0&&u<.36?38*sin(u*PI/.36)**2*(1-leave)*(1-drop):0};
+ const board=(x,z)=>{const k=F/(F+z+260);return [X+x*k,566+leave*600+16*land*(1-leave)-ripple(x,z)-z*.36*k]},n=8,w=92;
  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=(i-n/2)*w,z=(j-n/2)*w,odd=(i+j)%2,v=(.55+.45*(1-j/n))*(1+.35*land);d.effect('flat',[board(x,z+w),board(x+w,z+w),board(x,z),board(x+w,z)],{near:.4,alpha:much*(1-leave),more:odd?[.62*v,.07*v,.035*v,1]:[.045*v,.10*v,.11*v,1]})}
- const e=n/2*w,a=board(-e,-e),b=board(e,-e);d.effect('flat',[a,b,[a[0],a[1]+40],[b[0],b[1]+40]],{near:.42,alpha:much*(1-leave),more:[.20,.02,.012,1]});
+ const e=n/2*w;for(let i=0;i<n;i++){const x=(i-n/2)*w,a=board(x,-e),b=board(x+w,-e);d.effect('flat',[a,b,[a[0],a[1]+40+ripple(x,-e)],[b[0],b[1]+40+ripple(x+w,-e)]],{near:.42,alpha:much*(1-leave),more:[.20,.02,.012,1]})}
  const solid=(size,spin,up,k,front,back)=>{
   const sq=1-.24*land*(1-leave),st=1+.16*land*(1-leave),A=spin*.83,B=spin*.57,C=spin*.31;
   const turn=([x,y,z])=>{[x,z]=[x*cos(A)+z*sin(A),z*cos(A)-x*sin(A)];[y,z]=[y*cos(B)-z*sin(B),y*sin(B)+z*cos(B)];[x,y]=[x*cos(C)-y*sin(C),x*sin(C)+y*cos(C)];return [x*st,y*sq,z*st]};
@@ -44,7 +46,8 @@ function glenz(d,m,s,much,stay=8.4){
   const all=GLENZ.map(([p,q,r,i])=>{const v=[p,q,r].map(turn),s2=v.map(at),area=(s2[1][0]-s2[0][0])*(s2[2][1]-s2[0][1])-(s2[1][1]-s2[0][1])*(s2[2][0]-s2[0][0]);return {s2,i,z:v[0][2]+v[1][2]+v[2][2],near:area>0}}).sort((p,q)=>q.z-p.z);
   for(const t of all){const [r,g,b,o]=t.i?front:back,l=(t.near?1:.42)*(1+.3*beat);d.effect('flat',[...t.s2,t.s2[2]],{near:.6,alpha:k,more:[r*l*o,g*l*o,b*l*o,o]})}
  };
- const up=mix(436+16*land-200*hop,440,leave)-900*drop,spin=m.clock*(.5+.9*leave);
+ // Accelerate from lift-off, without multiplying the entire elapsed song by the new speed.
+ const up=mix(436+16*land-200*hop,440,leave)-900*drop,spin=m.t*.5+.9*max(0,s-stay)*leave;
  solid(128*(1+.5*leave),spin,up,much,[.62,1,.98,.46],[1,.12,.05,.50]);
  if(leave>0)solid(78,-spin*1.6,up,much*leave,[1,.75,.35,.5],[1,.3,.1,.4]);
 }
@@ -68,16 +71,36 @@ function loader(d,m,ALL){
  }
 }
 // Unreal again: a snake of balls, and what its makers had to say about it
+// The two loops of sprites and the XOR circles use the very same moving centres.
+// The head start puts both of them well inside the picture when the snake lets go.
+function ringCentres(t){
+ t+=107.94;
+ return [1060+300*sin(t*.93),440+230*cos(t*.71),1100+320*sin(t*.67+2),470+240*cos(t*1.07+1)];
+}
 function possible(d,m,ALL,from){
  const s=m.t-from;if(m.still||s<0||s>4.9)return;
  const much=ease(s/.3)*(1-ease((s-4.3)/.5)),beat=m.kick*m.pulse,n=64;
+ const b=m.b-Math.round(m.beatAt(from)),centres=ringCentres(m.t);
  d.effect('flat',ALL,{near:.98,alpha:.95*much,more:[.004,.003,.005,1]});
- for(let i=n-1;i>=0;i--){const q=s*2.1-i*.052+1,x=1085+330*sin(q*1.31)*cos(q*.23),y=372+215*sin(q*2.17+.6),r=27,k=i/n;d.effect('globe',[[x-r,y-r],[x+r,y-r],[x-r,y+r],[x+r,y+r]],{near:.98,alpha:much,now:[0,beat*(1-k),0,0],more:[1.15,.66*(1-k)**1.2+.07,.05,1]})}
- ['@APPARENTLY','@THIS IS','@POSSIBLE'].forEach((w,i)=>{const on=s-.45-i*.93;if(on<0)return;const z=5.1*(1+.5*(1-ease(on/.16))),y=262+i*112;d.effect('card',[[1085-64*z,y-10*z],[1085+64*z,y-10*z],[1085-64*z,y+10*z],[1085+64*z,y+10*z]],{card:w,near:.98,alpha:much*ease(on/.12)})});
+ // Peel the tail off first. Leave a beat to see the two loops before the painting returns.
+ for(let i=n-1;i>=0;i--){
+  const k=i/n,q=s*2.1-i*.052+1,j=i<32?0:2,a=i*PI/16+(j?-b:b)*.42;
+  const join=ease((b-6.7+k*1.2)/1.7),ice=j?join:0,r=27-9*join;
+  const x=mix(1085+330*sin(q*1.31)*cos(q*.23),centres[j]+150*cos(a),join);
+  const y=mix(372+215*sin(q*2.17+.6),centres[j+1]+150*sin(a),join);
+  d.effect('globe',[[x-r,y-r],[x+r,y-r],[x-r,y+r],[x+r,y+r]],{near:.98,alpha:much,now:[0,beat*(1-k),0,0],more:[1.15-.72*ice,mix(.66*(1-k)**1.2+.07,.95,ice),.05+.95*ice,1]});
+ }
+ // Three stamps two beats apart, then clear the lettering for the trick.
+ ['@APPARENTLY','@THIS IS','@POSSIBLE'].forEach((w,i)=>{
+  const on=b-1-i*2;if(on<0)return;
+  const z=5.1*(1+.5*(1-ease(on/.35))),y=262+i*112;
+  d.effect('card',[[1085-64*z,y-10*z],[1085+64*z,y-10*z],[1085-64*z,y+10*z],[1085+64*z,y+10*z]],{card:w,near:.98,alpha:much*ease(on/.24)*(1-ease((b-7)/.8))});
+ });
 }
 // Balls on strings of arithmetic, round the sun. They go from a ring to a coil to a crate and back, and jump on the kick
 function balls(d,m,S,s,much,front){
- const n=40,beat=m.kick*m.pulse,shape=mod(s/3.4,3),i0=floor(shape),k=ease((shape-i0-.55)/.45),A=m.clock*.9,B=.45+.25*sin(m.clock*.5);
+ // Hold for four beats, then take four to land the next formation.
+ const n=40,beat=m.kick*m.pulse,shape=mod((m.b-Math.round(m.beatAt(m.t-s)))/8,3),i0=floor(shape),k=ease((shape-i0-.5)*2),A=m.clock*.9,B=.45+.25*sin(m.clock*.5);
  const forms=[i=>{const a=i/n*2*PI;return [cos(a)*1.25,.16*sin(a*4+m.clock*3),sin(a)*1.25]},i=>{const a=i/n*4*PI+(i%2)*PI;return [cos(a)*.95,(i/n-.5)*1.7,sin(a)*.95]},i=>[(i%4-1.5)*.62,(floor(i/16)-.75)*.75,(floor(i/4)%4-1.5)*.62]];
  const all=[];for(let i=0;i<n;i++){const a=forms[i0](i),b=forms[(i0+1)%3](i);let [x,y,z]=[0,1,2].map(j=>mix(a[j],b[j],k));y-=.10*beat*(i%3);[x,z]=[x*cos(A)+z*sin(A),z*cos(A)-x*sin(A)];[y,z]=[y*cos(B)-z*sin(B),y*sin(B)+z*cos(B)];all.push([x,y,z,i])}
  for(const [x,y,z,i] of all.sort((p,q)=>q[2]-p[2])){if(front!==z<0)continue;const g=1400/(1400+z*250),X=S.x+x*250*g,Y=S.y+22+y*250*g,r=17*g*(.4+.6*much),l=.62+.38*clamp(.5-z*.5);
@@ -93,12 +116,13 @@ function prompt(d,m,ALL){
  if(s>1)d.effect('card',screenAt(1100,450,690),{card:'#'+typed(DOS,s-1)+(mod(s,.6)<.35?'_':' '),near:.98,more:[.80,.80,.78,1]});
 }
 // Film credits, whose fades go in steps as a palette did, over a black that lifts from the horizon, and an explosion behind the hall when the last of them has gone
-const CARDS=[[17,'A|Red Trax & XETEK|production'],[19.7,'First presented at|Assembly 2011'],[22.4,'Music by|Red Trax'],[24.7,'Graphics by|a machine'],[27,'Code by|another machine']];
+const CARDS=[[15.1,'A|Red Trax & XETEK|production'],[20.1,'First presented at|Assembly 2011'],[25.1,'Music by|Red Trax'],[29.7,'Graphics by|a machine'],[34.3,'Code by|another machine']];
 function titles(d,m,ALL){
- if(m.still||m.t<16.2||m.t>32.4)return;
- const on=ease((m.t-16.2)/.8),dawn=ease((m.t-21.8)/1.6),out=ease((m.t-31.1)/1),bang=m.t-29.4;
+ if(m.still||m.t<14.3||m.t>42.1)return;
+ const on=ease((m.t-14.3)/.8),dawn=ease((m.t-24.5)/2.5),out=ease((m.t-40.8)/1),bang=m.t-39.1; // it goes off right after "what was ours"
+
  d.effect('flat',ALL,{near:.98,alpha:on*mix(1,.66,dawn)*(1-ease(bang/.8)),more:[0,0,0,1]});
- for(const [t,text] of CARDS){const s=m.t-t,a=ease(s/.6)*(1-ease((s-1.75)/.55));if(a>.01)d.effect('card',[[689,215],[1481,215],[689,467],[1481,467]],{card:text,near:.98,alpha:Math.round(a*8)/8})}
+ for(const [t,text] of CARDS){const s=m.t-t,a=ease(s/.6)*(1-ease((s-4.05)/.55));if(a>.01)d.effect('card',[[689,215],[1481,215],[689,467],[1481,467]],{card:text,near:.98,alpha:Math.round(a*8)/8})}
  if(bang>0)d.effect('blast',ALL,{near:-1,now:[0,0,0,(1-out)*exp(-bang*.7)*min(1,bang*8)],more:[1100,412,20+1500*ease(bang/2.6)**1.2,0]});
 }
 const GREETS='RED TRAX SENDS GREETINGS TO ... XETEK ... JERE ... DTSES ... EVERYONE AT ASSEMBLY 2011 ... AND THE BOYS UNDER THE BLANKET';
@@ -810,11 +834,11 @@ singularity(d,m,p){
  const c=m.clock,L=p.lamp,lit=m.still?1:1+.30*m.kick*m.pulse;
  for(const [n,i] of [['cloth-1',0],['cloth-2',1.7]]){const q=p[n],s=m.still?0:.012*sin(c*.7+i)+.006*sin(c*1.6+i*2);d.put(n,q.x,q.y,{w:q.w*(1-.05*abs(s)*10),lean:s,turn:-.3*s})}
  d.put('lamp',L.x,L.y,{w:L.w,turn:m.still?0:.020*sin(c*.85)+.009*sin(c*1.37+1),tint:[lit,lit,lit]});
- const rings=m.still||m.t>wait?0:ease((m.t-wait+7.3)/.5);if(rings>0)d.effect('rings',ALL,{near:.04,behind:'RG',alpha:rings,now:[m.clock,beat,m.b*.5,0]});
+ const rings=m.still||m.t>wait?0:ease((m.t-wait+7.3)/.5);if(rings>0)d.effect('rings',ALL,{near:.04,behind:'RG',alpha:rings,now:[m.t,beat,m.b*.5,0],more:ringCentres(m.t)});
  d.effect('plasma',G,{near:.6,behind:'G',alpha:plasma,now:[m.t,beat,m.b,0]});
  atScreen(d,m,p);
  if(plasma>0)d.effect('mirror',[[1140,230],[1424,230],[1140,514],[1424,514]],{behind:'R',alpha:.42*plasma,now:[m.t,beat,m.b,0]});
- const burn=m.still?0:ease((m.t-whole)/.9)*(1-ease((m.t-whole-4.9)/.7));if(burn>.01)for(const [w,k] of [[1,1],[.62,.8]])d.effect('fire',[[954-185*w,40],[954+185*w,40],[954-172*w,592],[954+172*w,592]],{near:.65,alpha:k*min(1,burn*1.6),now:[m.clock+k*9,beat,m.b,0],more:[1.55*burn,0,0,0]});
+ const burn=m.still?0:ease((m.t-whole)/.9)*(1-ease((m.t-whole-4.9)/.7));if(burn>.01)for(const [w,k] of [[1,1],[.62,.7]])d.effect('fire',[[953-134*w,60],[953+134*w,60],[953-126*w,604],[953+126*w,604]],{near:.65,behind:'R',alpha:k*min(1,burn*1.6),now:[m.clock+k*9,beat,m.b,0],more:[1.5*burn,0,0,0]});
  if(burn>.01)d.put('head',p.head.x,p.head.y,{w:p.head.w,behind:'R'});
  if(!m.still&&m.t>ours+.4&&m.t<ours+8)glenz(d,m,m.t-ours-.5,ease((m.t-ours-.4)/.5),3.7);
  titles(d,m,ALL);loader(d,m,ALL);

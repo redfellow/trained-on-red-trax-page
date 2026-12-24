@@ -84,13 +84,13 @@ function prompt(d,m,ALL){
  if(a>.5)d.effect('flat',[[X-w/2,Y-h/2],[X+w/2,Y-h/2],[X-w/2,Y+h/2],[X+w/2,Y+h/2]],{near:.98,alpha:a,more:s>.9?[.003,.003,.004,1]:[.8,1,1,1]});
  if(s>1)d.effect('card',screenAt(1100,450,690),{card:'#'+typed(DOS,s-1)+(mod(s,.6)<.35?'_':' '),near:.98,more:[.80,.80,.78,1]});
 }
-// Film credits over a black that lifts from the horizon, and an explosion behind the hall when the last of them has gone
+// Film credits, whose fades go in steps as a palette did, over a black that lifts from the horizon, and an explosion behind the hall when the last of them has gone
 const CARDS=[[17,'A|Red Trax & XETEK|production'],[19.7,'First presented at|Assembly 2011'],[22.4,'Music by|Red Trax'],[24.7,'Graphics by|a machine'],[27,'Code by|another machine']];
 function titles(d,m,ALL){
  if(m.still||m.t<16.2||m.t>32.4)return;
  const on=ease((m.t-16.2)/.8),dawn=ease((m.t-21.8)/1.6),out=ease((m.t-31.1)/1),bang=m.t-29.4;
  d.effect('flat',ALL,{near:.98,alpha:on*mix(1,.66,dawn)*(1-ease(bang/.8)),more:[0,0,0,1]});
- for(const [t,text] of CARDS){const s=m.t-t,a=ease(s/.6)*(1-ease((s-1.75)/.55));if(a>.01){const w=760*(1+.02*s);d.effect('card',[[1085-w/2,330-w*.15],[1085+w/2,330-w*.15],[1085-w/2,330+w*.15],[1085+w/2,330+w*.15]],{card:text,near:.98,alpha:a})}}
+ for(const [t,text] of CARDS){const s=m.t-t,a=ease(s/.6)*(1-ease((s-1.75)/.55));if(a>.01)d.effect('card',[[689,215],[1481,215],[689,467],[1481,467]],{card:text,near:.98,alpha:Math.round(a*8)/8})}
  if(bang>0)d.effect('blast',ALL,{near:-1,now:[0,0,0,(1-out)*exp(-bang*.7)*min(1,bang*8)],more:[1100,412,20+1500*ease(bang/2.6)**1.2,0]});
 }
 const GREETS='RED TRAX SENDS GREETINGS TO ... XETEK ... JERE ... DTSES ... EVERYONE AT ASSEMBLY 2011 ... AND THE BOYS UNDER THE BLANKET';

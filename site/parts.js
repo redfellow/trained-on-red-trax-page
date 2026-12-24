@@ -264,7 +264,6 @@ function write(text){
  for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
  demo.text=text;
 }
-// A card with words in the style of film credits: the small line above, the name below
 const cards=new Map();
 // A page of a text screen in the same dotted letters: rows of 28, on nothing
 function page(text){
@@ -278,12 +277,24 @@ function page(text){
 function card(text){
  if(cards.has(text))return cards.get(text);
  if(text[0]==='#')return page(text);
- const c=document.createElement('canvas');c.width=1400;c.height=420;const g=c.getContext('2d'),rows=text.split('|');
- g.textAlign='center';g.textBaseline='middle';g.shadowColor='rgba(0,0,0,.95)';g.shadowBlur=22;
- rows.forEach((r,i)=>{g.font=`${i===1&&rows.length>1?'600 128':'500 74'}px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif`;g.fillStyle=i===1?'#fff6ea':'#d9c9b6';for(let k=0;k<2;k++)g.fillText(r,700,rows.length>1?70+i*(i>1?133:125):210)});
- const t=gl.createTexture();bind(5,t);const flip=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL),pre=gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flip);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,pre);
- gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+ // Credits as they were drawn in 1993: fat pixels, chrome from sky to fire, a dark edge and a hard shadow
+ const w=220,h=70,data=new Uint8Array(w*h*4),dot=(x,y,c,a=255)=>{if(x>=0&&y>=0&&x<w&&y<h)data.set([c[0]*a/255,c[1]*a/255,c[2]*a/255,a],(y*w+x)*4)};
+ const sky=[[236,255,255],[214,250,250],[176,236,238],[136,214,218],[104,194,202],[74,160,174],[50,118,136],[150,26,14],[186,36,16],[216,56,20],[238,88,26],[250,126,40],[255,184,84],[255,232,170]],small=[[255,244,226],[250,226,196],[240,204,164],[226,178,132],[210,150,104],[190,122,80],[168,96,60]];
+ const rows=text.split('|'),big=rows.length>1?1:0;let y=big?4:28;
+ rows.forEach((row,k)=>{
+  const n=k===big?2:1,up=row.toUpperCase(),on=(x,v)=>{const f=x<0||v<0||v>6?0:FONT[up[Math.floor(x/6)]];return f&&x%6<5?parseInt(f.substr(x%6*2,2),16)>>v&1:0},L=up.length*6,px=[],X=Math.floor((w-L*n+n)/2);
+  for(let v=0;v<7;v++)for(let x=0;x<L;x++){
+   if(n===1){if(on(x,v))px.push([x,v]);continue}
+   // Twice the size with the stairs filled in
+   const c=on(x,v),u=on(x,v-1),d=on(x,v+1),l=on(x-1,v),e=on(x+1,v),q=[l===u&&l!==d&&u!==e?u:c,u===e&&u!==l&&e!==d?e:c,l===d&&l!==u&&d!==e?l:c,d===e&&l!==d&&u!==e?e:c];q.forEach((b,i)=>b&&px.push([x*2+(i&1),v*2+(i>>1)],[x*2+(i&1)+1,v*2+(i>>1)]))}
+  for(const [x,v] of px)for(const s of n===2?[2,3]:[1])dot(X+x+s,y+v+s,[0,0,0],200);
+  if(n===2)for(const [x,v] of px)for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1],[1,1]])dot(X+x+a,y+v+b,[34,4,4]);
+  for(const [x,v] of px)dot(X+x,y+v,(n===2?sky:small)[v]);
+  y+=n===2?24:16;
+ });
+ const t=gl.createTexture();bind(5,t);const flip=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL),pre=gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flip);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,pre);
+ for(const k of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
  cards.set(text,t);return t;
 }
 const KINDS={plasma:1,mirror:2,tunnel:3,bars:4,scroller:5,lens:6,roto:7,rings:8,blast:9,flat:10,card:11,fire:12,globe:13,tape:14};

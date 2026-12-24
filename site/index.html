@@ -144,8 +144,8 @@ ol{list-style:none;margin:0;padding:0}
 footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:28px;color:var(--soft);font-size:13px}
 .version{margin-left:auto}
 </style>
-<link rel="stylesheet" href="scenes.css?v=1.0.12">
-<link rel="stylesheet" href="page.css?v=1.0.12">
+<link rel="stylesheet" href="scenes.css?v=1.0.15">
+<link rel="stylesheet" href="page.css?v=1.0.15">
 </head>
 <body>
 <main>
@@ -155,6 +155,7 @@ footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:28px;color:var(--soft
 <p class="slogan">Old tracks, new voice.<br>Album of progress.</p>
 <button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <nav id="links" aria-label="On this page"><button data-to="tracks">Tracks</button><button data-to="story">Story</button><button data-to="intro">About</button><button data-to="album">Download album</button></nav>
+<div id="tokens" class="count"><button aria-describedby="spent">700M tokens</button><p id="spent" role="tooltip">What the machines read and wrote to make this album page. Claude used about 600 million tokens, Codex about 95 million. 97% of it was re-reading their own conversation. The new words would still fill 25 novels.</p></div>
 <div id="mini" role="group" aria-label="Small player" inert>
 <div class="keys"><button id="m-prev" class="skip" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h2.5v14H5zM20 5v14L9 12z"/></svg></button><button id="m-play" class="play" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><button id="m-next" class="skip" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.500 5H19v14h-2.500zM4 5v14l11-7z"/></svg></button></div>
 <div class="what"><div id="m-title"></div><div id="m-time"></div></div>
@@ -189,14 +190,14 @@ footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:28px;color:var(--soft
 <p>I see it everywhere, and I catch myself taking the same shortcuts. It’s all too easy.</p></div>
 <div><p>So, in keeping with the theme, I let an AI sing my lyrics out loud to the tune of music I wrote in the early 2000s.</p>
 <p class="by">- Red Trax</p></div></div></section>
-<footer><span class="tip">Space plays and pauses, left and right arrows skip 10 seconds.</span><span class="version">Version 1.0.12</span></footer>
+<footer><span class="tip">Space plays and pauses, left and right arrows skip 10 seconds.</span><span class="count">700M tokens</span><span class="version">Version 1.0.15</span></footer>
 </main>
 <audio id="a" preload="metadata"></audio>
-<script src="lyrics.js?v=1.0.12"></script>
-<script src="score.js?v=1.0.12"></script><script src="pieces.js?v=1.0.12"></script>
-<script src="moves.js?v=1.0.12"></script>
-<script src="parts.js?v=1.0.12"></script>
-<script src="stage.js?v=1.0.12"></script><script src="effects.js?v=1.0.12"></script><script src="scenes.js?v=1.0.12"></script>
+<script src="lyrics.js?v=1.0.15"></script>
+<script src="score.js?v=1.0.15"></script><script src="pieces.js?v=1.0.15"></script>
+<script src="moves.js?v=1.0.15"></script>
+<script src="parts.js?v=1.0.15"></script>
+<script src="stage.js?v=1.0.15"></script><script src="effects.js?v=1.0.15"></script><script src="scenes.js?v=1.0.15"></script>
 <script>
 {
 const T=[
@@ -1058,7 +1059,7 @@ let fold=()=>{};
 function measure(){
 	const H=head.offsetHeight,slim=parseFloat(getComputedStyle(head).getPropertyValue("--slim"));
 	head.style.setProperty("--tall",H+"px");
-	head.style.setProperty("--links",$("links").offsetWidth+24+"px");
+	head.style.setProperty("--links",($("tokens").offsetWidth?$("tokens").offsetWidth+20:0)+$("links").offsetWidth+24+"px");
 	document.documentElement.style.setProperty("--h",slim+"px"); // what a link has to stay clear of
 	fold=()=>{
 		const p=H>slim?Math.min(1,Math.max(0,scrollY/(H-slim))):1,line=Math.min(...[seek,$("play")].map(e=>e.getBoundingClientRect().top));

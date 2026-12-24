@@ -26,6 +26,16 @@ header p.slogan{margin:0;color:var(--soft);font-size:clamp(13px,.88vw,14px);line
 #links button{min-height:44px;padding:0 10px;border:0;background:none;color:var(--ink);font:400 clamp(15px,1.03vw,17px) var(--sans);cursor:pointer;white-space:nowrap}
 #links button:last-child{margin-right:-10px}
 #links button::after{content:"\2193";margin-left:.6em}
+/* What it took to make, at the end of the bar */
+.count{color:var(--soft);font:400 clamp(13px,.88vw,14px)/1.35 var(--sans);white-space:nowrap}
+header .count{margin:0;transform:translateY(var(--down))}
+header .count{position:relative;display:flex;align-self:center}
+header .count button{min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:help}
+header .count:is(:hover,:focus-within) button{color:var(--ink)}
+header .count p{position:absolute;top:calc(100% + 4px);right:0;width:290px;margin:0;padding:14px 16px;background:var(--deep);border:1px solid var(--line);border-radius:10px;color:var(--ink);font:400 14px/1.45 var(--sans);white-space:normal;opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s}
+header .count:is(:hover,:focus-within) p{opacity:1;visibility:visible}
+/* Without room for it up there it is at the end of the page */
+@media(max-width:1149px){header .count{display:none}}@media(min-width:1150px){footer .count{display:none}}
 #links button:hover{text-decoration:underline;text-underline-offset:6px}
 #menu{display:none;margin-left:auto;width:44px;height:44px;margin-right:-10px;border:0;background:none;color:var(--ink);cursor:pointer}
 #menu svg,.skip svg{width:24px;height:24px}

@@ -144,8 +144,8 @@ ol{list-style:none;margin:0;padding:0}
 footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:28px;color:var(--soft);font-size:13px}
 .version{margin-left:auto}
 </style>
-<link rel="stylesheet" href="scenes.css?v=1.0.8">
-<link rel="stylesheet" href="page.css?v=1.0.8">
+<link rel="stylesheet" href="scenes.css?v=1.0.9">
+<link rel="stylesheet" href="page.css?v=1.0.9">
 </head>
 <body>
 <main>
@@ -164,7 +164,7 @@ footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:28px;color:var(--soft
 </header>
 
 <section class="stage" aria-label="Player">
-<div class="screen"><div id="scene" aria-hidden="true"></div><canvas id="flight" aria-hidden="true" hidden></canvas><canvas id="viz" aria-hidden="true"></canvas><div id="at"></div><div id="kick" class="tag" aria-hidden="true"></div><div id="words" class="gone" role="group" aria-label="Lyrics"></div><div id="again" class="card" hidden></div></div>
+<div class="screen"><div id="scene" aria-hidden="true"></div><canvas id="flight" aria-hidden="true" hidden></canvas><canvas id="viz" aria-hidden="true"></canvas><div id="at"></div><div id="kick" class="tag" aria-hidden="true"></div><div id="words" class="gone" role="group" aria-label="Lyrics"></div><div id="again" class="card" hidden></div><button id="sound" hidden><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.500 4l12.500 8-12.500 8z"/></svg></span>Play</button></div>
 <button id="fly" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.500 21 3l-6.500 18-3.500-7.500z M11 13.500 21 3"/></svg><span>Fly through it</span></button><p id="how" aria-live="polite"></p>
 <button id="full" aria-label="Fullscreen" aria-pressed="false" title="Fullscreen (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="out" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
 <div class="deck">
@@ -189,14 +189,14 @@ footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:28px;color:var(--soft
 <p>I see it everywhere, and I catch myself taking the same shortcuts. It’s all too easy.</p></div>
 <div><p>So, in keeping with the theme, I let an AI sing my lyrics out loud to the tune of music I wrote in the early 2000s.</p>
 <p class="by">- Red Trax</p></div></div></section>
-<footer><span class="tip">Space plays and pauses, left and right arrows skip 10 seconds.</span><span class="version">Version 1.0.8</span></footer>
+<footer><span class="tip">Space plays and pauses, left and right arrows skip 10 seconds.</span><span class="version">Version 1.0.9</span></footer>
 </main>
 <audio id="a" preload="metadata"></audio>
-<script src="lyrics.js?v=1.0.8"></script>
-<script src="score.js?v=1.0.8"></script><script src="pieces.js?v=1.0.8"></script>
-<script src="moves.js?v=1.0.8"></script>
-<script src="parts.js?v=1.0.8"></script>
-<script src="stage.js?v=1.0.8"></script><script src="effects.js?v=1.0.8"></script><script src="scenes.js?v=1.0.8"></script>
+<script src="lyrics.js?v=1.0.9"></script>
+<script src="score.js?v=1.0.9"></script><script src="pieces.js?v=1.0.9"></script>
+<script src="moves.js?v=1.0.9"></script>
+<script src="parts.js?v=1.0.9"></script>
+<script src="stage.js?v=1.0.9"></script><script src="effects.js?v=1.0.9"></script><script src="scenes.js?v=1.0.9"></script>
 <script>
 {
 const T=[
@@ -326,7 +326,7 @@ wide.addEventListener("change",()=>{about();keepUp(true)});
 const SPOT="red-trax-page-spot";
 let back=false,noted=0; // whether the old spot has been restored, and when the last one was written down
 function note(){
-	if(!back)return;
+	if(!back||hush)return;
 	noted=performance.now();
 	try{localStorage.setItem(SPOT,JSON.stringify({song:T[cur][1],at:Math.round(pos()*10)/10}))}catch{} // blocked, as in some private windows
 }
@@ -360,6 +360,7 @@ function show(){
 let stream=!!window.MediaSource&&MediaSource.isTypeSupported("audio/mpeg");
 const AHEAD=60,BEHIND=20,END=1e8; // seconds kept ready, seconds kept after playing, and a length never reached
 let begun=false; // whether play has been pressed yet
+let hush=0,chosen=false; // when the show began without sound (0: it did not), and whether its spot was chosen since
 let media=null,sb=null,segs=[],tail=null,moved=true,base=0;
 // Finished songs are kept in the browser's own storage, so that they are only ever downloaded once
 // Every song is there twice, 320 and 160 kbps, cut to the same sample, so one can take over from the other anywhere.
@@ -581,10 +582,11 @@ function moveOn(){ // the stream has run into the next song, or out of songs
 }
 a.addEventListener("timeupdate",moveOn);a.addEventListener("waiting",moveOn);
 // Where the current song is, whichever way it is played
-const pos=()=>stream?Math.max(0,a.currentTime-(segs.find(s=>s.i===cur)?.from||0)):a.currentTime;
+const pos=()=>hush?Math.min(Math.max(0,T[cur][2]-.2),(performance.now()-hush)/1000):stream?Math.max(0,a.currentTime-(segs.find(s=>s.i===cur)?.from||0)):a.currentTime;
 const len=()=>stream?T[cur][2]:a.duration||0;
 function go(t){
-	t=Math.min(Math.max(0,t),Math.max(0,len()-.3));
+	t=Math.min(Math.max(0,t),Math.max(0,(len()||T[cur][2])-.3));
+	if(hush){hush=performance.now()-t*1000;chosen=true}
 	if(!stream){a.currentTime=t;return}
 	const s=segs.find(s=>s.i===cur),x=s.from+t,b=sb?sb.buffered:[];
 	let have=false;
@@ -608,6 +610,7 @@ async function preload(){
 a.addEventListener("timeupdate",preload);
 function load(i){
 	cur=(i+T.length)%T.length;
+	if(hush){hush=performance.now();chosen=false}
 	if(stream){ // a fresh stretch of the same stream, far from anything played before
 		if(swap){swap.f.stop.abort();swap=null}
 		drop(true);
@@ -713,12 +716,21 @@ function follow(){ // keeps the copy in step, and off while nobody can see it
 }
 for(const e of ["playing","pause","seeked","timeupdate"])a.addEventListener(e,follow);
 document.addEventListener("visibilitychange",follow);
+// A browser that wants a click before it allows sound gets the show at once, on a clock of its own, and the sound at the first click
+let hushed=0;
+const going=()=>hush>0||!a.paused;
+function quiet(t=0){
+	hush=performance.now()-t*1000;$("sound").hidden=false;wake();
+	clearInterval(hushed);hushed=setInterval(()=>{if(pos()>=T[cur][2]-.5){load(cur+1);mark()}if(!drag)paint()},250);
+}
 async function play(){
+	const t=hush?pos():0,there=chosen;
+	if(hush){hush=0;chosen=false;clearInterval(hushed);$("sound").hidden=true;if(there||t>20)go(t)} // who has only seen the beginning gets to hear it from the start
 	setupAudio();
 	if(!begun){begun=true;fill()}if(stream)pump();
 	const p=a.play();follow();
 	try{await p}
-	catch(e){console.warn(e)}
+	catch(e){console.warn(e);if(e.name==="NotAllowedError"&&a.paused)quiet(t)}
 }
 // Tells the phone that this is a music player, with what is playing
 const ms=navigator.mediaSession;
@@ -733,19 +745,27 @@ function announce(){
 }
 if(ms)for(const e of ["play","pause"])a.addEventListener(e,()=>{ms.playbackState=a.paused?"paused":"playing"});
 // The music starts when the page is opened, without looking for the button. Browsers mostly allow sound
-// only after a click, a tap or a key, so if it cannot start by itself, it starts at the first one, wherever it lands.
+// only after a click, a tap or a key. Then the show starts without it, and the first one, wherever it lands, brings the sound.
 function greet(){
 	const first=e=>{
 		if(e.type==="keydown"&&(e.metaKey||e.ctrlKey||e.altKey||/^(Tab|Escape|Shift|Control|Alt|Meta|CapsLock)$/.test(e.key)))return;
-		done();if(a.paused)play(); // a button that already started the music has done so by now
+		// A tap also ends in a click, but an iPhone only sends that to buttons and links
+		if(e.type==="touchend"&&e.target.closest?.("button,a,[role=slider]"))return;
+		if(a.paused)play(); // a button that already started the music has done so by now
 	};
-	const done=()=>{for(const e of ["click","keydown"])removeEventListener(e,first)};
-	for(const e of ["click","keydown"])addEventListener(e,first);
+	const tries=["click","touchend","keydown"],done=()=>{for(const e of tries)removeEventListener(e,first)};
+	for(const e of tries)addEventListener(e,first);
+	a.addEventListener("playing",done,{once:true});
+	$("sound").onclick=()=>{if(a.paused)play()};
+	a.addEventListener("playing",()=>{$("sound").hidden=true});
+	// Stopped by the computer before anyone has touched the page: the big button is the way back
+	a.addEventListener("pause",()=>{if(!a.ended&&navigator.userActivation?.hasBeenActive===false)$("sound").hidden=false});
 	const alone=()=>{ // not in a tab that is still in the background
 		if(document.hidden){document.addEventListener("visibilitychange",alone,{once:true});return}
 		if(!a.paused)return;
 		let refused=false;
-		a.play().catch(()=>{refused=true});
+		a.play().catch(e=>{refused=true;if(e.name==="NotAllowedError"&&!hush)quiet()});
+		setTimeout(()=>{if(a.paused&&!hush&&!pos())quiet()},1500); // refused without a word
 		setTimeout(()=>{if(!refused&&!a.paused){done();play()}},100);
 	};
 	alone();
@@ -895,7 +915,7 @@ const vizRO=new ResizeObserver(size);vizRO.observe(cv);
 let inView=true,touched=0,painted=0,timer=0,asleep=false;
 function gap(now){
 	const idle=now-touched;
-	if(!a.paused)return inView?0:250;            // scrolled away: just enough to stay with the song
+	if(going())return inView?0:250;            // scrolled away: just enough to stay with the song
 	if(idle<1500)return inView?0:100;            // someone moves the pointer, scrolls or presses a key
 	return inView&&(idle<60000||look?.ready?.()===false)?50:Infinity; // paused: slowly, and after a minute not at all
 }
@@ -926,7 +946,7 @@ function draw(now=0){
 	if(flight){
 		const w=W.classList.contains("gone")?null:W.querySelector("p:last-child")?.getBoundingClientRect(),r=stageBox.getBoundingClientRect();
 		flight.words(!!w,w&&[(w.left+w.width/2-r.left)/r.width,1-(w.top+w.height/2-r.top)/r.height,Math.max(.12,w.width/r.width*.62),Math.max(.09,w.height/r.height*1.1)]);
-		flight.frame(pos(),a.paused?0:dt,!a.paused,dt*1000);next();return;
+		flight.frame(pos(),going()?dt:0,going(),dt*1000);next();return;
 	}
 	look?.frame(pos(),dt,shown,buf);
 	if(look?.bars===false){next();return}
@@ -1059,7 +1079,7 @@ $("links").onclick=e=>{
 };
 const headRO=new ResizeObserver(measure);headRO.observe(head);document.fonts?.ready.then(measure); // the links are narrower or wider once their font is in
 addEventListener("scroll",()=>{fold();if(isFull())awake()},{passive:true});
-look=SCENES({$,T,a,W,fmt,still,pos,len,go,load,play,mark,read,lines:()=>L,starts:()=>st,ends:()=>end,file:()=>T[cur][1]});
+look=SCENES({going,$,T,a,W,fmt,still,pos,len,go,load,play,mark,read,lines:()=>L,starts:()=>st,ends:()=>end,file:()=>T[cur][1]});
 resume();fill();paint();requestAnimationFrame(draw);
 addEventListener("claude:export",e=>e.detail.setRows("#list",T.map((t,i)=>({"#":i+1,"Track":t[0],"Length":fmt(t[2]),"Story":STORY[t[1]]||"","About":ABOUT[t[1]]||""}))));
 }

@@ -220,7 +220,7 @@ const api={
 	song(){L=P.lines();song=SONG[P.file()];before=-1;again.hidden=true;tally();build()},
 	dress(p,l,i){scene?.dress?.(p,l,i)},
 	frame(t,dt,i,buf){
-		const playing=!a.paused,b=playing?Math.min(1,Math.max(0,((buf[1]+buf[2]+buf[3])/765-.45)*1.9)):0;
+		const playing=P.going(),b=playing&&!a.paused?Math.min(1,Math.max(0,((buf[1]+buf[2]+buf[3])/765-.45)*1.9)):0;
 		beat+=(b-beat)*(b>beat?.55:.12);
 		if(!still.matches)screen.style.setProperty("--beat",beat.toFixed(3));
 		let k=-1;const st=P.starts();while(k+1<L.length&&st[k+1]<=t+.3)k++;

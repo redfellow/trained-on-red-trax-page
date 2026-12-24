@@ -114,6 +114,15 @@
 .card p.at{max-width:none;font:400 15px/1.4 var(--sans);color:var(--soft)}
 .card div{display:flex;flex-wrap:wrap;gap:10px}
 .btn{min-height:48px;padding:0 22px;border-radius:24px;border:1px solid #f6e9e666;background:none;color:var(--ink);font:400 16px var(--sans);cursor:pointer}
+#sound{position:absolute;z-index:6;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;border:0;padding:0;background:#060203a8;color:#fff4f0;font:600 24px/1 var(--sans);cursor:pointer}
+#sound[hidden]{display:none}
+#sound span{display:grid;place-items:center;width:clamp(120px,24cqh,190px);aspect-ratio:1;border-radius:50%;background:var(--acc);box-shadow:0 0 0 0 #ff514580,0 18px 70px #000c;animation:call 1.9s ease-out infinite;transition:scale .18s}
+#sound:hover span{scale:1.07}
+#sound:focus-visible{outline:none}
+#sound:focus-visible span{outline:4px solid #fff4f0;outline-offset:6px}
+#sound svg{width:52%;fill:#1a0406;stroke:#1a0406;stroke-width:1.5;stroke-linejoin:round}
+@keyframes call{70%,to{box-shadow:0 0 0 38px #ff514500,0 18px 70px #000c}}
+@media(prefers-reduced-motion:reduce){#sound span{animation:none}}
 .btn.go{background:var(--acc);border-color:var(--acc);color:#1a0406;font-weight:600}
 
 

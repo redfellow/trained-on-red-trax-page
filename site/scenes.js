@@ -146,8 +146,10 @@ function build(){
 		from=i+1;plan.push({t:when(i)-.7,pic:pic||main});
 	}
 	let on=null;
+	let ahead=-1; // the scene whose paintings were last asked for
 	const picture=t=>{
 		let k=0;while(k+1<plan.length&&plan[k+1].t<=t)k++;
+		if(live&&k!==ahead){ahead=k;const pic=plan[k].pic;stage.preload([...new Set([pic,plan.slice(k+1).find(p=>p.pic&&p.pic!==pic)?.pic].filter(Boolean))],p=>`scene-${p}.jpg`)} // this painting and the next
 		if(plan[k].pic===on)return;
 		screen.classList.toggle("bare",!plan[k].pic);
 		if(!plan[k].pic){on="";host.querySelectorAll(":scope>.pic").forEach(o=>o.remove());delete screen.dataset.pic;return}
@@ -155,7 +157,7 @@ function build(){
 		box.dataset.pic=name;
 		if(at){box.classList.add("placed");["--hx","--hy"].forEach((v,n)=>box.style.setProperty(v,at[n]/100));["--gx","--gy","--gw","--gh"].forEach((v,n)=>box.style.setProperty(v,at[n+2]+"%"))}
 		img.alt="";if(!live)img.src=`scene-${name}.jpg`;art.append(img,el("div","glow"));box.append(art);
-		if(live){ // the stage has its paintings loaded already and changes them itself
+		if(live){ // the stage changes its paintings itself
 			host.querySelectorAll(":scope>.pic").forEach(o=>o.remove());screen.dataset.pic=name;host.prepend(box);lit(name,art);
 			return;
 		}
@@ -168,7 +170,6 @@ function build(){
 	};
 	// The light over the picture: a few moments in each song, each tied to a line (effects.js)
 	fx?.stop();fx=live||!plan.some(p=>p.pic)?null:window.EFFECTS?.(host);
-	if(live)stage.preload([...new Set(plan.map(p=>p.pic).filter(Boolean))],p=>`scene-${p}.jpg`);
 	const lit=(pic,img)=>(live?stage:fx)?.scene({file:P.file(),song,pic,lines:L,src:p=>`scene-${p}.jpg`,focus:p=>PLACE[p],box(){const h=host.getBoundingClientRect(),r=img.getBoundingClientRect();return {x:r.left-h.left,y:r.top-h.top,w:r.width,h:r.height}}});
 	picture(P.pos());
 	const trick=TRICKS[song]?.()||{frame(){}};
@@ -230,7 +231,7 @@ const api={
 	},
 	paint:score,
 	ready:()=>!(stage&&LIVE.has(song))||!screen.dataset.pic||stage.quality().pic===screen.dataset.pic, // the right painting is on
-	returned(t){if(song==="legacy"&&get("ending",false)&&t>5&&P.len()-t>8)ask(t)},
+	returned(t){if(song==="legacy"&&get("ending",false)&&t>5&&(P.len()||1e9)-t>8)ask(t)},
 };
 return api;
 }

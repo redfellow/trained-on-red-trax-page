@@ -81,7 +81,7 @@ void main(){
 	vec3 L=uVoice-vPos;float d2=dot(L,L);vec3 lit=uTint*(uFlare*7./(3.+d2))*max(.12,dot(normalize(vNor),normalize(L)));
 	float haze=exp(-max(0.,vFar)*.021*uHaze);
 	if(part==1){
-		vec2 u=vUv.xy,e=(u-.5)*2.;float edge=smoothstep(1.,.86,max(abs(e.x),abs(e.y)))*smoothstep(1.5,1.1,length(e));
+		vec2 u=vUv.xy,e=(u-.5)*2.;float edge=(1.-smoothstep(.86,1.,max(abs(e.x),abs(e.y))))*(1.-smoothstep(1.1,1.5,length(e)));
 		// A tube warms up from a line in the middle
 		float open=smoothstep(.0,1.,on);vec2 w=vec2(u.x,.5+(u.y-.5)/max(.02,open));float in_=step(0.,w.y)*step(w.y,1.);
 		w=.5+(w-.5)*(1.+.05*dot(e,e));
@@ -131,25 +131,25 @@ void main(){
 		vInk=vec3(1.,.19,.07)*1.1*(1.-uCurl)*(1.-smoothstep(0.,.2,uSpace))*(.25+.75*uParty)*exp(-max(0.,p.z-uCam.z)*.02);size=.85;vSoft=0.;
 	}
 	vec3 v=view(p);gl_Position=v.z<.6?vec4(2,2,2,1):lens(v);gl_PointSize=min(90.,size*uPix/max(.6,v.z));
-	if(uKind==0){vInk*=smoothstep(46.,30.,v.z)*smoothstep(.6,2.5,v.z);}
+	if(uKind==0){vInk*=(1.-smoothstep(30.,46.,v.z))*smoothstep(.6,2.5,v.z);}
 }`;
 const DOT_F=`#version 300 es
 precision highp float;in vec3 vInk;in float vSoft;out vec4 o;
-void main(){float d=length(gl_PointCoord-.5)*2.;float a=vSoft>.5?exp(-d*d*5.)*smoothstep(1.,.7,d):exp(-d*d*22.)*1.6+exp(-d*d*4.)*.22*smoothstep(1.,.5,d);o=vec4(vInk*a,0.);}`;
+void main(){float d=length(gl_PointCoord-.5)*2.;float a=vSoft>.5?exp(-d*d*5.)*(1.-smoothstep(.7,1.,d)):exp(-d*d*22.)*1.6+exp(-d*d*4.)*.22*(1.-smoothstep(.5,1.,d));o=vec4(vInk*a,0.);}`;
 // ---- The red ball: the cover's head, far off on the horizon and at last right in front of us
 const BALL_V=COMMON+`out vec2 vP;uniform vec4 uBall;
 void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;vP=p*3.2;gl_Position=vec4(uBall.xy+p*3.2*uBall.z*vec2(uLens.x/uLens.y,1.),uBall.w,1.);}`;
 const BALL_F=COMMON+`in vec2 vP;out vec4 o;uniform float uGlow,uShow;
 void main(){
-	float r=length(vP),a=smoothstep(1.,.985,r);vec3 c=vec3(0);
+	float r=length(vP),a=(1.-smoothstep(.985,1.,r));vec3 c=vec3(0);
 	if(r<1.){
 		vec3 n=vec3(vP,-sqrt(1.-r*r));float key=max(0.,dot(n,normalize(vec3(-.5,.75,-.75)))),rim=pow(1.+n.z,3.);
 		c=vec3(.62,.022,.016)*(.16+.95*key)+vec3(1.,.13,.05)*rim*.55;
 		c+=vec3(1.,.86,.74)*(pow(key,70.)*.9+smoothstep(.965,.985,dot(n,normalize(vec3(-.42,.6,-.68))))*.35);
-		vec3 q=reflect(vec3(0,0,1),n);c+=vec3(1.,.5,.25)*.06*smoothstep(.1,.0,abs(fract(q.x*5.+uTime*.03)-.5)-.18)*smoothstep(.2,-.7,q.y)*uSpace; // the screens in the lacquer
+		vec3 q=reflect(vec3(0,0,1),n);c+=vec3(1.,.5,.25)*.06*(1.-smoothstep(.0,.1,abs(fract(q.x*5.+uTime*.03)-.5)-.18))*(1.-smoothstep(-.7,.2,q.y))*uSpace; // the screens in the lacquer
 		c+=uTint*.25*uFlare*pow(max(0.,dot(n,normalize(vec3(uVoice.xy-uCam.xy,-6.)))),8.);
 	}
-	float halo=exp(-max(0.,r-1.)*2.1)*.5+exp(-max(0.,r-1.)*.9)*.16;halo*=smoothstep(3.2,1.8,r);
+	float halo=exp(-max(0.,r-1.)*2.1)*.5+exp(-max(0.,r-1.)*.9)*.16;halo*=(1.-smoothstep(1.8,3.2,r));
 	c+=vec3(1.,.11,.035)*halo*uGlow*(1.-a*.8);o=vec4(c*uShow,a*uShow);
 }`;
 // ---- The voice: threads that wind round each other, and the light they are drawn out by
@@ -161,7 +161,7 @@ const HEAD_V=COMMON+`out vec2 vP;uniform float uSize;void main(){vec2 p=vec2(gl_
 const HEAD_F=COMMON+`in vec2 vP;out vec4 o;
 void main(){float r=length(vP),g=exp(-r*r*260.)*2.4+exp(-r*r*46.)*.75+exp(-r*4.6)*.32;
 	g+=exp(-abs(vP.y)*70.)*exp(-vP.x*vP.x*7.)*.6*uFlare;                       // the long smear of an old lens
-	g*=smoothstep(1.,.55,r);o=vec4((uTint*g+vec3(1.,.93,.82)*exp(-r*r*420.)*1.4)*(uFlare<.4?uFlare*1.525:.35+.65*uFlare),0.);}`;
+	g*=(1.-smoothstep(.55,1.,r));o=vec4((uTint*g+vec3(1.,.93,.82)*exp(-r*r*420.)*1.4)*(uFlare<.4?uFlare*1.525:.35+.65*uFlare),0.);}`;
 // ---- The finished picture: bloom, grain, and calm under the words
 const FULL_V=`#version 300 es
 out vec2 vP;void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;vP=p;gl_Position=vec4(p*2.-1.,0,1);}`;

@@ -144,8 +144,8 @@ ol{list-style:none;margin:0;padding:0}
 footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:28px;color:var(--soft);font-size:13px}
 .version{margin-left:auto}
 </style>
-<link rel="stylesheet" href="scenes.css?v=1.0.9">
-<link rel="stylesheet" href="page.css?v=1.0.9">
+<link rel="stylesheet" href="scenes.css?v=1.0.10">
+<link rel="stylesheet" href="page.css?v=1.0.10">
 </head>
 <body>
 <main>
@@ -189,14 +189,14 @@ footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:28px;color:var(--soft
 <p>I see it everywhere, and I catch myself taking the same shortcuts. It’s all too easy.</p></div>
 <div><p>So, in keeping with the theme, I let an AI sing my lyrics out loud to the tune of music I wrote in the early 2000s.</p>
 <p class="by">- Red Trax</p></div></div></section>
-<footer><span class="tip">Space plays and pauses, left and right arrows skip 10 seconds.</span><span class="version">Version 1.0.9</span></footer>
+<footer><span class="tip">Space plays and pauses, left and right arrows skip 10 seconds.</span><span class="version">Version 1.0.10</span></footer>
 </main>
 <audio id="a" preload="metadata"></audio>
-<script src="lyrics.js?v=1.0.9"></script>
-<script src="score.js?v=1.0.9"></script><script src="pieces.js?v=1.0.9"></script>
-<script src="moves.js?v=1.0.9"></script>
-<script src="parts.js?v=1.0.9"></script>
-<script src="stage.js?v=1.0.9"></script><script src="effects.js?v=1.0.9"></script><script src="scenes.js?v=1.0.9"></script>
+<script src="lyrics.js?v=1.0.10"></script>
+<script src="score.js?v=1.0.10"></script><script src="pieces.js?v=1.0.10"></script>
+<script src="moves.js?v=1.0.10"></script>
+<script src="parts.js?v=1.0.10"></script>
+<script src="stage.js?v=1.0.10"></script><script src="effects.js?v=1.0.10"></script><script src="scenes.js?v=1.0.10"></script>
 <script>
 {
 const T=[
@@ -359,10 +359,10 @@ function show(){
 // `segs` says which song sits where in it. Browsers that cannot do this change the file for every song instead.
 let stream=!!window.MediaSource&&MediaSource.isTypeSupported("audio/mpeg");
 const AHEAD=60,BEHIND=20,END=1e8; // seconds kept ready, seconds kept after playing, and a length never reached
-let begun=false; // whether play has been pressed yet
+let begun=false; // whether the music has started yet
 let hush=0,chosen=false; // when the show began without sound (0: it did not), and whether its spot was chosen since
 let media=null,sb=null,segs=[],tail=null,moved=true,base=0;
-// Finished songs are kept in the browser's own storage, so that they are only ever downloaded once
+// Finished songs are kept in the browser's own storage, so that they need not be downloaded again
 // Every song is there twice, 320 and 160 kbps, cut to the same sample, so one can take over from the other anywhere.
 // It starts with the good one, except on mobile data. What the listener chooses is remembered
 const FINE="red-trax-quality",net=navigator.connection;
@@ -392,13 +392,14 @@ async function saved(i,d=dir){
 		return r;
 	}catch{return null}
 }
+let room=true; // false once the browser had no space left for a song
 async function keep(i,f,from){
 	const c=await store;
 	if(!c)return;
 	const head=new Headers({"content-type":"audio/mpeg","content-length":f.n});
 	for(const k of ["etag","last-modified"])if(from.get(k))head.set(k,from.get(k));
 	try{await c.put(path(i,f.dir),new Response(f.buf.slice(0,f.n),{headers:head}));kept.add(name(i,f.dir))}
-	catch(e){console.warn(e)} // storage full
+	catch(e){room=false;console.warn(e)} // storage full
 }
 function drop(all){ // stop and forget songs that are not needed now; `all` also stops the one being fetched ahead
 	files.forEach((f,i)=>{if(i!==cur&&(f.done?i!==cur+1&&!segs.some(s=>s.i===i):all)){f.stop.abort();files.delete(i)}});
@@ -411,7 +412,7 @@ async function fill(){ // one song at a time, once the current one is in: the ne
 	if(swap||!f.done||[...files.values()].some(f=>!f.done))return;
 	drop();
 	if(cur<T.length-1&&!files.has(cur+1)&&(begun||c&&!kept.has(name(cur+1)))){song(cur+1);return}
-	if(!c)return;
+	if(!c||!room)return; // what cannot be kept is not fetched ahead
 	for(let n=1;n<T.length;n++){const i=(cur+n)%T.length;if(!kept.has(name(i,""))&&!kept.has(name(i,"320/"))&&!files.has(i)){song(i);return}}
 }
 const files=new Map(); // songs being fetched: the bytes so far, and where each MP3 frame starts
@@ -577,7 +578,8 @@ function moveOn(){ // the stream has run into the next song, or out of songs
 		cur=s.i;if(swap){swap.f.stop.abort();swap=null}setLyrics();announce();show();mark();
 		fill();
 		segs=segs.filter(x=>x.i>=cur);
-	}else if(cur===T.length-1&&f&&f.done&&pos()>=len()-.15){a.pause();load(0)}
+	}else if(cur===T.length-1&&f&&f.done&&pos()>=len()-(a.readyState<3?1.5:.15)){ // the sound runs out a moment before the counted length
+		a.pause();load(0);mark()}
 	pump();
 }
 a.addEventListener("timeupdate",moveOn);a.addEventListener("waiting",moveOn);
@@ -749,6 +751,7 @@ if(ms)for(const e of ["play","pause"])a.addEventListener(e,()=>{ms.playbackState
 function greet(){
 	const first=e=>{
 		if(e.type==="keydown"&&(e.metaKey||e.ctrlKey||e.altKey||/^(Tab|Escape|Shift|Control|Alt|Meta|CapsLock)$/.test(e.key)))return;
+		if(e.type==="keydown"&&/^( |Enter)$/.test(e.key)&&e.target.closest?.("button,a"))return; // the click that follows does it
 		// A tap also ends in a click, but an iPhone only sends that to buttons and links
 		if(e.type==="touchend"&&e.target.closest?.("button,a,[role=slider]"))return;
 		if(a.paused)play(); // a button that already started the music has done so by now
@@ -777,11 +780,11 @@ $("next").onclick=$("m-next").onclick=()=>{load(cur+1);play();mark()};
 // A link such as #social-pathology opens on that track; choosing a track puts its link in the address bar
 const linked=()=>T.findIndex(t=>"#"+slug(t)===location.hash);
 function mark(){try{history.replaceState(null,"","#"+slug(T[cur]))}catch{}}
-addEventListener("hashchange",()=>{const i=linked();if(i>=0&&i!==cur){const on=!a.paused;load(i);if(on)play()}});
+addEventListener("hashchange",()=>{const i=location.hash?linked():0;if(i>=0&&i!==cur){const on=!a.paused;load(i);if(on)play()}});
 // A coming song opens its spot beside the list, and whatever is playing plays on
 soonRows.forEach((r,i)=>r.onclick=()=>{soon=soon===i?-1:i;read(false)});
 rows.forEach(r=>r.onclick=()=>{const i=+r.dataset.i;if(soon>=0){soon=-1;about()}if(i===cur&&a.src){toggle()}else{load(i);play();mark()}});
-a.addEventListener("ended",()=>{if(stream)return;if(cur<T.length-1){load(cur+1);play();mark()}else{load(0);show()}});
+a.addEventListener("ended",()=>{if(stream)return;if(cur<T.length-1){load(cur+1);play();mark()}else{load(0);mark();show()}});
 a.addEventListener("play",show);a.addEventListener("pause",show);
 a.addEventListener("loadedmetadata",()=>{if(stream)return;T[cur][2]=a.duration;rows[cur].querySelector(".d").textContent=fmt(a.duration);$("dur").textContent=fmt(a.duration)});
 function paint(){
@@ -968,7 +971,7 @@ function draw(now=0){
 	}
 	next();
 }
-// Downloads: an ordinary browser download. While the page lives on claude.ai, that is blocked and its own save call is used instead
+// Downloads: an ordinary browser download. Where the page is shown on claude.ai, that is blocked and its own save call is used instead
 const claudeSave=window.claude?.use?window.claude.use("downloads").catch(()=>null):null;
 async function save(file){
 	const c=claudeSave&&await Promise.race([claudeSave,new Promise(r=>setTimeout(r,3000,null))]);

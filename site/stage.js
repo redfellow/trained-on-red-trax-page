@@ -469,7 +469,7 @@ void main(){
  col=min(col,vec3(.77))+.23*(1.-exp(-shoulder*4.35));
  col*=1.-.13*dot(q-.5,q-.5);
  vec3 seen=mix(black,col,edge*grade.w);
- if(keep>0.)seen=mix(seen,texture(oldArt,vec2(uv.x,1.-uv.y)).rgb+warm*exp(-pow((keep-.5)*3.,2.))*.2*edge,keep);
+ if(keep>0.)seen=mix(seen,texture(oldArt,vec2(uv.x,1.-uv.y)).rgb+warm*exp(-((keep-.5)*(keep-.5)*9.))*.2*edge,keep);
  frag=vec4(seen,1.);
 }`;
 // The same sampled spine drives the moving lamp, filaments, and ballistic wakes.
@@ -775,9 +775,9 @@ const curve=texture(false),path=new Float32Array(1024);
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,256,1,0,gl.RGBA,gl.FLOAT,null);
 const neutral=texture();
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([128,0,0,255]));
-// The paintings of the song that is on. Each is decoded off the main thread and sent to the GPU one a frame,
-// so that a scene change or a rewind finds its painting ready.
-const store=new Map(),uploads=[];
+// The painting that is on and the next one. Each is decoded off the main thread and sent to the GPU a piece a frame,
+// so that a scene change finds its painting ready. The others would only fill the memory of the graphics card.
+const store=new Map(),uploads=[],failed=new Set();
 // Paintings that come in pieces, because something in them turns
 const WHEEL={forty:{disc:'forty-disc.png',front:'forty-front.png'}};
 function load(pic,src){
@@ -790,13 +790,17 @@ function load(pic,src){
  if(info){r.info=info;for(const file of info.files)parts.push(get((opts.base?root:'')+'parts/'+pic+'/'+file,'parts/'+file.replace(/\.\w+$/,'')))}
  const art=own.art||info?null:get(src?.(pic)||(opts.base?root:'')+'scene-'+pic+'.jpg','art'),map=get((opts.base?root:'')+(info?'parts/'+pic+'/map.png':'maps/'+pic+'.png'),'map').catch(()=>null);
  Promise.all([art,map,...parts]).then(got=>{if(!dead&&store.get(pic)===r)uploads.push({r,got:got.filter(Boolean)})},
-   ()=>{store.delete(pic);if(!dead&&current?.pic===pic){console.warn('Stage image unavailable',pic);opts.lost?.()}});
+   ()=>{store.delete(pic);if(dead||current?.pic!==pic)return;
+    if(!failed.has(pic)){failed.add(pic);setTimeout(()=>{if(!dead&&current?.pic===pic)current.tex=load(pic,src)},1500)} // the network may have blinked
+    else{console.warn('Stage image unavailable',pic);opts.lost?.()}});
  return r;
 }
 function upload(){
- const at=uploads.findIndex(u=>u.r===current?.tex),job=uploads.splice(Math.max(0,at),1)[0];
- if(!job||store.get(job.r.pic)!==job.r)return;
- for(const {img,key} of job.got){
+ const at=uploads.findIndex(u=>u.r===current?.tex);if(at<0&&previous)return; // the next one can wait until the change is over
+ const n=Math.max(0,at),job=uploads[n];
+ if(store.get(job.r.pic)!==job.r){uploads.splice(n,1);return}
+ const one=job.got.shift();
+ if(one){const {img,key}=one;
    const tex=texture(),piece=key.startsWith('parts/');
    if(piece)(job.r.parts||={})[key.slice(6)]=tex;
    else job.r[key]=tex;
@@ -808,11 +812,11 @@ function upload(){
    gl.generateMipmap(gl.TEXTURE_2D);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
  }
- job.r.ready=true;
+ if(!job.got.length){uploads.splice(n,1);job.r.ready=true;failed.delete(job.r.pic)}
 }
 let wanted=new Set();
 function preload(pics,src){wanted=new Set(pics);for(const pic of pics)load(pic,src);tidy()}
-function tidy(){ // paintings of other songs go once nothing shows them
+function tidy(){ // a painting goes once nothing shows it
  for(const [pic,r] of store){
    if(wanted.has(pic)||r===current?.tex||r===active?.tex||r===previous?.tex)continue;
    store.delete(pic);
@@ -1173,10 +1177,13 @@ function place(r){
 // How sharp the picture is drawn. It gives way only when every other frame comes late for seconds on end, and only if a smaller
 // picture helps: a busy computer or a slow screen is not faster for it. When there is time again, it is sharp again.
 // Hiccups while songs change, after a seek or on the way back to the window say nothing about the computer.
-let times=[],late=0,early=0,tried=null,patience=4,holdUntil=0,holdFor=60000;
+let times=[],stuck=0,late=0,early=0,tried=null,patience=4,holdUntil=0,holdFor=60000;
 function step(to,was){tried={from:tier,was};tier=to;resize()}
 function pace(ms,now,playing){
  if(ms<=4)return;
+ // Under six pictures a second there is nothing to measure: a few of those in a row and the picture gets smaller at once
+ if(ms<180||ms>3000||!playing||uploads.length||current!==active||now-seekAt<1500)stuck=0;
+ else if(++stuck>=4&&tier<scales.length-1){stuck=0;late=0;early=0;patience=Math.min(40,patience*2);times=[];step(tier+1,ms);tried=null;return}
  if(!playing||ms>=180||uploads.length||previous||current!==active||now-seekAt<1500){times=[];return}
  times.push(ms);if(times.length<90)return;
  const middle=times.sort((a,b)=>a-b)[45];times=[];
@@ -1224,7 +1231,7 @@ function frame(t,dt,bands,playing=true){
  const beats=window.SCORE?.[active.file]?.beats,startBeat=beats?indexAt(beats,transition):-1;
  const transitionTime=startBeat>=0&&beats[startBeat+3]?beats[startBeat+3]-beats[startBeat]:1.32;
  const blend=transition<0?1:ease((t-transition)/transitionTime);
- if(blend>=1)previous=null;
+ if(blend>=1&&previous){previous=null;tidy()}
  if(previous){
    gl.bindFramebuffer(gl.FRAMEBUFFER,film);
    if(reel.w!==canvas.width||reel.h!==canvas.height){

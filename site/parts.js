@@ -123,7 +123,7 @@ vec4 rings(vec2 px){
  return vec4(c*(.62+.38*now.y),1.);
 }
 vec4 blast(vec2 px){
- vec2 q=(px-more.xy)*vec2(1.,3.2);float l=length(q),r=more.z,k=now.w,ring=exp(-pow((l-r)/(14.+r*.07),2.)),haze=smoothstep(r,r*.2,l)*.35;
+ vec2 q=(px-more.xy)*vec2(1.,3.2);float l=length(q),r=more.z,k=now.w,ring=exp(-(l-r)*(l-r)/((14.+r*.07)*(14.+r*.07))),haze=(1.-smoothstep(r*.2,r,l))*.35;
  vec3 c=mix(vec3(1.,.35,.10),vec3(1.,.95,.88),ring)*(ring*1.3+haze)+vec3(1.,.8,.55)*exp(-length(px-more.xy)/(30.+r*.12))*1.4;
  return vec4(c*k,0.);
 }
@@ -159,7 +159,7 @@ vec4 worm(vec2 px){
  vec2 g=abs(fract(vec2(turn*28.,u))-.5),wide=vec2(6.28318*r/28.,r/3.6*sqrt(1.+slope*slope));
  vec2 aa=max(foot/wide*vec2(1.,1.+.5/max(-d.y,.12)),.015),line=1.-smoothstep(vec2(.055),vec2(.055)+aa*1.5,.5-g),glow=exp(-(.5-g)*11.)*.42;
  line*=min(vec2(1.),.10/aa+.25);
- float l=max(max(line.x,line.y),max(glow.x,glow.y)),wave=exp(-pow((fract(u*.125-now.z*.0)-.5)*7.,2.));
+ float l=max(max(line.x,line.y),max(glow.x,glow.y)),wave=exp(-49.*(fract(u*.125)-.5)*(fract(u*.125)-.5));
  vec3 c=mix(vec3(.13,.60,.80),vec3(.70,1.,1.),line.x*line.y);c=mix(c,vec3(1.,.16,.06),wave*(.35+.65*now.y));
  float dark=exp(-max(0.,t-3.)*.16)*mix(1.,smoothstep(-7.,-.6,q.y),.85);
  return vec4(c*l*dark*(1.2+.4*now.y),1.);
@@ -170,7 +170,7 @@ void main(){
  vec2 uv=st.xy/st.z,sheet=gl_FragCoord.xy/size,at=(sheet-view.yz/vec2(1536.,1024.))/view.x,px=sheet*vec2(1536.,1024.);
  vec4 c=vec4(0);
  if(kind==1){vec2 e=abs(uv-.5)*2.;c=vec4(plasma(uv)*(1.-.45*pow(max(e.x,e.y),4.))*(.90+.10*sin(uv.y*340.)),1.);}
- if(kind==2){vec2 q=uv*2.-1.;float r=length(q);if(r<1.)c=vec4(plasma(.5+q*.5*asin(r)/max(r,.01)/1.2)*smoothstep(1.,.86,r)*smoothstep(.30,-.9,q.x-.2*q.y),0.);}
+ if(kind==2){vec2 q=uv*2.-1.;float r=length(q);if(r<1.)c=vec4(plasma(.5+q*.5*asin(r)/max(r,.01)/1.2)*(1.-smoothstep(.86,1.,r))*(1.-smoothstep(-.9,.30,q.x-.2*q.y)),0.);}
  if(kind==3)c=tunnel(px);
  if(kind==4)c=bars(px);
  if(kind==5)c=scroller(px);

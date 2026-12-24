@@ -38,7 +38,7 @@ function glenz(d,m,s,much,stay=8.4){
  const ripple=(x,z)=>{const u=phase-hypot(x,z)/920;return u>0&&u<.36?38*sin(u*PI/.36)**2*(1-leave)*(1-drop):0};
  const board=(x,z)=>{const k=F/(F+z+260);return [X+x*k,566+leave*600+16*land*(1-leave)-ripple(x,z)-z*.36*k]},n=8,w=92;
  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=(i-n/2)*w,z=(j-n/2)*w,odd=(i+j)%2,v=(.55+.45*(1-j/n))*(1+.35*land);d.effect('flat',[board(x,z+w),board(x+w,z+w),board(x,z),board(x+w,z)],{near:.4,alpha:much*(1-leave),more:odd?[.62*v,.07*v,.035*v,1]:[.045*v,.10*v,.11*v,1]})}
- const e=n/2*w;for(let i=0;i<n;i++){const x=(i-n/2)*w,a=board(x,-e),b=board(x+w,-e);d.effect('flat',[a,b,[a[0],a[1]+40+ripple(x,-e)],[b[0],b[1]+40+ripple(x+w,-e)]],{near:.42,alpha:much*(1-leave),more:[.20,.02,.012,1]})}
+ const e=n/2*w;for(let i=0;i<n;i++){const x=(i-n/2)*w,a=board(x,-e),b=board(x+w,-e);d.effect('flat',[a,b,[a[0],a[1]+40],[b[0],b[1]+40]],{near:.42,alpha:much*(1-leave),more:[.20,.02,.012,1]})}
  const solid=(size,spin,up,k,front,back)=>{
   const sq=1-.24*land*(1-leave),st=1+.16*land*(1-leave),A=spin*.83,B=spin*.57,C=spin*.31;
   const turn=([x,y,z])=>{[x,z]=[x*cos(A)+z*sin(A),z*cos(A)-x*sin(A)];[y,z]=[y*cos(B)-z*sin(B),y*sin(B)+z*cos(B)];[x,y]=[x*cos(C)-y*sin(C),x*sin(C)+y*cos(C)];return [x*st,y*sq,z*st]};
@@ -66,7 +66,7 @@ function loader(d,m,ALL){
  if(go>0&&out<1){
   d.effect('flat',ALL,{near:.97,alpha:go*(1-out),more:[.004,.003,.006,1]});
   // Stars that fly past, as long as they are fast
-  for(let i=0;i<150;i++){const z=mod(rnd(i*3+1)-m.t*(.16+.05*m.kick*0),1),k=.16/(z+.02),k2=.16/(z+.034),a=rnd(i*5+2)*2*PI,r=60+520*rnd(i*7+3),x=1085+r*cos(a)*k,y=430+r*sin(a)*k,x2=1085+r*cos(a)*k2,y2=430+r*sin(a)*k2,w=1+2.6*(1-z)**2,l=(1-z)*go*(1-out);if(x<420||x>1560||y<-20||y>1040)continue;
+  for(let i=0;i<150;i++){const z=mod(rnd(i*3+1)-m.t*.16,1),k=.16/(z+.02),k2=.16/(z+.034),a=rnd(i*5+2)*2*PI,r=60+520*rnd(i*7+3),x=1085+r*cos(a)*k,y=430+r*sin(a)*k,x2=1085+r*cos(a)*k2,y2=430+r*sin(a)*k2,w=1+2.6*(1-z)**2,l=(1-z)*go*(1-out);if(x<420||x>1560||y<-20||y>1040)continue;
    d.effect('flat',[[x2-w*sin(a),y2+w*cos(a)],[x-w*sin(a),y+w*cos(a)],[x2+w*sin(a),y2-w*cos(a)],[x+w*sin(a),y+-w*cos(a)]],{near:.97,alpha:l,more:i%7===0?[1,.25,.12,1]:[.75,.98,1,1]})}
  }
 }

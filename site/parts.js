@@ -44,7 +44,7 @@ precision highp float;
 in vec3 st;
 layout(location=0) out vec4 frag;
 layout(location=1) out vec4 deep;
-uniform sampler2D front,words;
+uniform sampler2D front,words,art;
 uniform int kind;
 uniform float z;
 uniform vec4 tint,hide,now,more; // now: seconds, kick, beat, anything. more: a middle in painting pixels, a size, anything
@@ -100,6 +100,47 @@ vec4 scroller(vec2 px){
  vec3 c=y<.5?mix(vec3(.45,.88,.95),vec3(1.),smoothstep(0.,.42,y)):mix(vec3(.16,.46,.62),vec3(.70,1.,.98),smoothstep(.5,.85,y));
  return on>.5?vec4(c*(1.+.25*now.y),1.):vec4(0.,0.,0.,.9*under);
 }
+// Second Reality, Future Crew, Assembly 1993. A lens over a face, the same face turning and zooming, circles through circles, a wave from an explosion
+vec4 lens(vec2 px){
+ vec2 q=(px-more.xy)/more.z;float l=length(q);if(l>1.03)return vec4(0);
+ vec2 at=more.xy+q*more.z*mix(.42,1.,l*l*l);vec3 c=texture(art,at/vec2(1536.,1024.)).rgb;
+ float edge=smoothstep(.72,1.,l),shine=exp(-dot(q-vec2(.42,-.46),q-vec2(.42,-.46))*38.)+.35*exp(-dot(q+vec2(.45,-.5),q+vec2(.45,-.5))*20.);
+ c=c*mix(vec3(1.45,.88,.80),vec3(.9,.10,.06),edge)+vec3(.12,.006,.003)*(.6+.4*l)+vec3(.55,.05,.02)*edge*edge*.7+vec3(1.,.86,.8)*shine*.75;
+ return vec4(c*(1.+.25*now.y),1.)*(1.-smoothstep(1.-1.5/more.z,1.+1.5/more.z,l));
+}
+vec4 roto(vec2 px){
+ vec2 p=(px-more.xy)*more.z;float a=more.w;p=vec2(p.x*cos(a)-p.y*sin(a),p.x*sin(a)+p.y*cos(a));
+ vec2 cell=vec2(740.,860.),g=mod(p+cell*.5,cell);
+ return vec4(textureGrad(art,(g+vec2(1085.,500.)-cell*.5)/vec2(1536.,1024.),vec2(more.z/1536.,0.),vec2(0.,more.z/1024.)).rgb*(1.+.3*now.y),1.);
+}
+vec4 rings(vec2 px){
+ float t=now.x;vec2 a=vec2(1060.+300.*sin(t*.93),440.+230.*cos(t*.71)),b=vec2(1100.+320.*sin(t*.67+2.),470.+240.*cos(t*1.07+1.));
+ float w=46.,u=length(px-a)-now.z*w,v=length(px-b)+now.z*w,e=1.6;
+ float A=smoothstep(-e,e,abs(mod(u,w*2.)-w)-w*.5),B=smoothstep(-e,e,abs(mod(v,w*2.)-w)-w*.5),x=A+B-2.*A*B;
+ vec3 c=mix(vec3(.02,.006,.006),mix(RED*.85,ICE*.8,smoothstep(.35,.65,.5+.5*sin(length(px-vec2(1282.,400.))*.006-t*1.5))),x);
+ return vec4(c*(.62+.38*now.y),1.);
+}
+vec4 blast(vec2 px){
+ vec2 q=(px-more.xy)*vec2(1.,3.2);float l=length(q),r=more.z,k=now.w,ring=exp(-pow((l-r)/(14.+r*.07),2.)),haze=smoothstep(r,r*.2,l)*.35;
+ vec3 c=mix(vec3(1.,.35,.10),vec3(1.,.95,.88),ring)*(ring*1.3+haze)+vec3(1.,.8,.55)*exp(-length(px-more.xy)/(30.+r*.12))*1.4;
+ return vec4(c*k,0.);
+}
+// Fire the way it was done on a 286: rows of heat that climb, cool and flicker, in four colours
+vec3 heat(float h){return h<.33?mix(vec3(0.),vec3(.75,.05,.01),h*3.):h<.66?mix(vec3(.75,.05,.01),vec3(1.,.55,.06),h*3.-1.):mix(vec3(1.,.55,.06),vec3(1.,.97,.75),min(1.,h*3.-2.));}
+float soft(vec2 p){vec2 a=floor(p),b=fract(p);b=b*b*(3.-2.*b);return mix(mix(hash(a),hash(a+vec2(1.,0.)),b.x),mix(hash(a+vec2(0.,1.)),hash(a+1.),b.x),b.y);}
+vec4 fire(vec2 uv){
+ vec2 q=(floor(uv*vec2(72.,96.))+.5)/vec2(72.,96.);float up=1.-q.y,t=now.x;
+ float n=.55*soft(vec2(q.x*7.,q.y*6.+t*3.4))+.30*soft(vec2(q.x*15.,q.y*12.+t*5.6))+.15*soft(vec2(q.x*31.,q.y*24.+t*8.));
+ float side=1.-pow(abs(q.x-.5)*2.,3.),h=clamp((n*1.75+.35-up*(1.75-.45*now.y)/max(more.x,.05)-pow(abs(q.x-.5)*2.,2.5)*up*1.9)*side,0.,1.);
+ h=floor(h*12.)/12.;return vec4(heat(h),smoothstep(0.,.35,h));
+}
+vec4 globe(vec2 uv){
+ vec2 q=uv*2.-1.;float l=dot(q,q);if(l>1.)return vec4(0);
+ vec3 n=vec3(q,sqrt(1.-l));float d=max(0.,dot(n,normalize(vec3(-.45,-.6,.65)))),s=pow(d,22.);
+ return vec4((more.rgb*(.10+.95*d)+vec3(1.)*s*.9)*(.8+.3*now.y),1.)*(1.-smoothstep(.88,1.,l));
+}
+// The border of a computer that is reading a tape
+vec4 tape(vec2 px){float y=floor(px.y/7.),k=hash(vec2(floor(y/ (2.+floor(3.*hash(vec2(floor(now.x*7.),3.))))),floor(now.x*7.)));return vec4(k<.34?vec3(.03,.04,.10):k<.67?vec3(.42,.05,.03):vec3(.22,.50,.52),1.);}
 void main(){
  vec2 uv=st.xy/st.z,sheet=gl_FragCoord.xy/size,at=(sheet-view.yz/vec2(1536.,1024.))/view.x,px=sheet*vec2(1536.,1024.);
  vec4 c=vec4(0);
@@ -108,6 +149,15 @@ void main(){
  if(kind==3)c=tunnel(px);
  if(kind==4)c=bars(px);
  if(kind==5)c=scroller(px);
+ if(kind==6)c=lens(px);
+ if(kind==7)c=roto(px);
+ if(kind==8)c=rings(px);
+ if(kind==9)c=blast(px);
+ if(kind==10)c=more; // one plain colour
+ if(kind==12)c=fire(uv);
+ if(kind==13)c=globe(uv);
+ if(kind==14)c=tape(px);
+ if(kind==11)c=texture(art,uv)*vec4(more.x>0.?more.rgb:vec3(1.),1.); // a card with words
  c*=(1.-min(1.,dot(texture(front,at).rgb,hide.rgb)))*tint.a;
  frag=c;deep=vec4(max(z,0.)*c.a,0.,0.,z<0.?0.:c.a);
 }`;
@@ -204,7 +254,7 @@ function put(name,x,y,o={}){
 }
 // Letters of five by seven dots, a column at a time, the lowest bit on top
 const FONT={A:'7E1111117E',B:'7F49494936',C:'3E41414122',D:'7F4141221C',E:'7F49494941',F:'7F09090901',G:'3E4149497A',H:'7F0808087F',I:'00417F4100',J:'2040413F01',K:'7F08142241',L:'7F40404040',M:'7F020C027F',N:'7F0408107F',O:'3E4141413E',P:'7F09090906',Q:'3E4151215E',R:'7F09192946',S:'4649494931',T:'01017F0101',U:'3F4040403F',V:'1F2040201F',W:'3F4038403F',X:'6314081463',Y:'0708700807',Z:'6151494543',
- 0:'3E5149453E',1:'00427F4000',2:'4261514946',3:'2141454B31',4:'1814127F10',5:'2745454539',6:'3C4A494930',7:'0171090503',8:'3649494936',9:'064949291E','.':'0060600000','!':'00005F0000'};
+ 0:'3E5149453E',1:'00427F4000',2:'4261514946',3:'2141454B31',4:'1814127F10',5:'2745454539',6:'3C4A494930',7:'0171090503',8:'3649494936',9:'064949291E','*':'2A1C7F1C2A',',':'0050300000',':':'0036360000','"':'0007000700','&':'3649552250','\\':'0204081020','>':'4122140800','-':'0808080808','_':'4040404040','/':'2010080402','\u2588':'7F7F7F7F7F','.':'0060600000','!':'00005F0000'};
 function write(text){
  const w=text.length*6,data=new Uint8Array(w*7);
  [...text].forEach((l,i)=>{const f=FONT[l];if(f)for(let x=0;x<5;x++)for(let y=0;y<7;y++)if(parseInt(f.substr(x*2,2),16)>>y&1)data[y*w+i*6+x]=255});
@@ -214,15 +264,37 @@ function write(text){
  for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
  demo.text=text;
 }
-const KINDS={plasma:1,mirror:2,tunnel:3,bars:4,scroller:5};
+// A card with words in the style of film credits: the small line above, the name below
+const cards=new Map();
+// A page of a text screen in the same dotted letters: rows of 28, on nothing
+function page(text){
+ const w=28*6,h=14*9,data=new Uint8Array(w*h*4);
+ text.slice(1).split('\n').slice(0,14).forEach((row,j)=>[...row].slice(0,28).forEach((l,i)=>{const f=FONT[l];if(f)for(let x=0;x<(l==='\u2588'?6:5);x++)for(let y=0;y<7;y++)if(parseInt(f.substr(Math.min(x,4)*2,2),16)>>y&1)data.fill(255,((j*9+1+y)*w+i*6+x)*4,((j*9+1+y)*w+i*6+x)*4+4)}));
+ const t=gl.createTexture();bind(5,t);const flip=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flip);
+ for(const k of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+ if(cards.size>60)for(const [k,old] of cards)if(k.startsWith('#')){gl.deleteTexture(old);cards.delete(k)}
+ cards.set(text,t);return t;
+}
+function card(text){
+ if(cards.has(text))return cards.get(text);
+ if(text[0]==='#')return page(text);
+ const c=document.createElement('canvas');c.width=1400;c.height=420;const g=c.getContext('2d'),rows=text.split('|');
+ g.textAlign='center';g.textBaseline='middle';g.shadowColor='rgba(0,0,0,.95)';g.shadowBlur=22;
+ rows.forEach((r,i)=>{g.font=`${i===1&&rows.length>1?'600 128':'500 74'}px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif`;g.fillStyle=i===1?'#fff6ea':'#d9c9b6';for(let k=0;k<2;k++)g.fillText(r,700,rows.length>1?70+i*(i>1?133:125):210)});
+ const t=gl.createTexture();bind(5,t);const flip=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL),pre=gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flip);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,pre);
+ gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+ cards.set(text,t);return t;
+}
+const KINDS={plasma:1,mirror:2,tunnel:3,bars:4,scroller:5,lens:6,roto:7,rings:8,blast:9,flat:10,card:11,fire:12,globe:13,tape:14};
 function effect(kind,c,o={}){
  const alpha=o.alpha??1;if(alpha<=.002)return;
- if(!demo){const q=link(old);demo={p:q,loc:spots(q,['a','b','frame','far','front','words','kind','z','tint','hide','now','more','size','view']),words:gl.createTexture(),text:null}}
+ if(!demo){const q=link(old);demo={p:q,loc:spots(q,['a','b','frame','far','front','words','art','kind','z','tint','hide','now','more','size','view']),words:gl.createTexture(),text:null}}
  const l=demo.loc;if(o.text&&o.text!==demo.text)write(o.text);
- bind(4,demo.words);gl.useProgram(demo.p);
+ bind(5,o.card?card(o.card):own[o.art]||blank);bind(4,demo.words);gl.useProgram(demo.p);gl.uniform1i(l.art,5);
  gl.uniform4f(l.a,...c[0],...c[1]);gl.uniform4f(l.b,...c[2],...c[3]);gl.uniform4fv(l.far,FLAT);gl.uniform4fv(l.frame,WHOLE);
  gl.uniform1i(l.front,1);gl.uniform1i(l.words,4);gl.uniform1i(l.kind,KINDS[kind]);gl.uniform1f(l.z,o.near??-1);
- gl.uniform4f(l.tint,1,1,1,alpha);gl.uniform4fv(l.hide,HIDE[o.behind]||[0,0,0,0]);gl.uniform4fv(l.now,o.now);gl.uniform4fv(l.more,o.more||[0,0,1,0]);
+ gl.uniform4f(l.tint,1,1,1,alpha);gl.uniform4fv(l.hide,HIDE[o.behind]||[0,0,0,0]);gl.uniform4fv(l.now,o.now||[0,0,0,0]);gl.uniform4fv(l.more,o.more||[0,0,1,0]);
  gl.uniform2f(l.size,Math.round(W*made),Math.round(H*made));gl.uniform3fv(l.view,view);
  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.useProgram(p);
 }

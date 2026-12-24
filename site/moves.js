@@ -28,6 +28,71 @@ function look(m,x,y,a,most){
 }
 // A straight line between two points, from the piece called thread
 const string=(d,a,b,w,o)=>{const n=hypot(b[0]-a[0],b[1]-a[1])||1,x=(a[1]-b[1])/n*w/2,y=(b[0]-a[0])/n*w/2;d.quad('thread',[[a[0]-x,a[1]-y],[b[0]-x,b[1]-y],[a[0]+x,a[1]+y],[b[0]+x,b[1]+y]],{flat:true,...o})};
+// The see-through solid that drops onto a chequered board: a cube with a low pyramid on every side, every other face lit
+const GLENZ=(()=>{const f=[];for(let a=0;a<3;a++)for(const s of [-1,1]){const b=(a+1)%3,c=(a+2)%3,v=(x,y)=>{const p=[0,0,0];p[a]=s;p[b]=x;p[c]=y;return p},top=[0,0,0];top[a]=s*1.62;const q=[v(-1,-1),v(1,-1),v(1,1),v(-1,1)];q.forEach((e,i)=>f.push([top,e,q[(i+1)%4],i%2]))}return f})();
+function glenz(d,m,s,much,stay=8.4){
+ const X=1085,F=1500,beat=m.kick*m.pulse,phase=mod(m.b,2)/2,hop=s<0?0:4*phase*(1-phase),land=exp(-min(phase,1-phase)*14),leave=ease((s-stay)/1.4),drop=ease((.55-s)/.9);
+ d.effect('flat',[[0,0],[d.W,0],[0,d.H],[d.W,d.H]],{near:.2,alpha:.92*much,more:[.008,.003,.004,1]});
+ // The board, seen a little from above. It sinks away when the solid stays in the air
+ const board=(x,z)=>{const k=F/(F+z+260);return [X+x*k,566+leave*600+16*land*(1-leave)-z*.36*k]},n=8,w=92;
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=(i-n/2)*w,z=(j-n/2)*w,odd=(i+j)%2,v=(.55+.45*(1-j/n))*(1+.35*land);d.effect('flat',[board(x,z+w),board(x+w,z+w),board(x,z),board(x+w,z)],{near:.4,alpha:much*(1-leave),more:odd?[.62*v,.07*v,.035*v,1]:[.045*v,.10*v,.11*v,1]})}
+ const e=n/2*w,a=board(-e,-e),b=board(e,-e);d.effect('flat',[a,b,[a[0],a[1]+40],[b[0],b[1]+40]],{near:.42,alpha:much*(1-leave),more:[.20,.02,.012,1]});
+ const solid=(size,spin,up,k,front,back)=>{
+  const sq=1-.24*land*(1-leave),st=1+.16*land*(1-leave),A=spin*.83,B=spin*.57,C=spin*.31;
+  const turn=([x,y,z])=>{[x,z]=[x*cos(A)+z*sin(A),z*cos(A)-x*sin(A)];[y,z]=[y*cos(B)-z*sin(B),y*sin(B)+z*cos(B)];[x,y]=[x*cos(C)-y*sin(C),x*sin(C)+y*cos(C)];return [x*st,y*sq,z*st]};
+  const at=([x,y,z])=>{const g=F/(F+z*size+200);return [X+x*size*g,up+y*size*g]};
+  const all=GLENZ.map(([p,q,r,i])=>{const v=[p,q,r].map(turn),s2=v.map(at),area=(s2[1][0]-s2[0][0])*(s2[2][1]-s2[0][1])-(s2[1][1]-s2[0][1])*(s2[2][0]-s2[0][0]);return {s2,i,z:v[0][2]+v[1][2]+v[2][2],near:area>0}}).sort((p,q)=>q.z-p.z);
+  for(const t of all){const [r,g,b,o]=t.i?front:back,l=(t.near?1:.42)*(1+.3*beat);d.effect('flat',[...t.s2,t.s2[2]],{near:.6,alpha:k,more:[r*l*o,g*l*o,b*l*o,o]})}
+ };
+ const up=mix(436+16*land-200*hop,440,leave)-900*drop,spin=m.clock*(.5+.9*leave);
+ solid(128*(1+.5*leave),spin,up,much,[.62,1,.98,.46],[1,.12,.05,.50]);
+ if(leave>0)solid(78,-spin*1.6,up,much*leave,[1,.75,.35,.5],[1,.3,.1,.4]);
+}
+// How every evening began: the tape loads, and then the stars
+const LOAD=[[0,'   **** RED TRAX 64 ****\n\n 64K RAM  38911 BYTES FREE\n\nREADY.\n'],[1.0,'LOAD"SINGULARITY",8,1',1.2],[2.5,'\n\nSEARCHING\n'],[3.2,'LOADING\n'],[4.7,'READY.\n'],[5.0,'RUN',.3]];
+const typed=(all,t)=>all.reduce((s,[at,text,long])=>t<at?s:s+(long?text.slice(0,Math.ceil(text.length*clamp((t-at)/long))):text),'');
+const screenAt=(x,y,w)=>{const h=w*126/168;return [[x-w/2,y-h/2],[x+w/2,y-h/2],[x-w/2,y+h/2],[x+w/2,y+h/2]]};
+function loader(d,m,ALL){
+ if(m.still||m.t>12)return;
+ const go=ease((m.t-5.6)/.5),out=ease((m.t-10.4)/1.4),box=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x0,y1],[x1,y1]];
+ if(go<1){
+  if(m.t>3.2&&m.t<4.7)d.effect('tape',ALL,{near:.98,now:[m.t,0,0,0]});else d.effect('flat',ALL,{near:.98,more:[.13,.30,.32,1]});
+  d.effect('flat',box(735,192,1435,762),{near:.98,more:[.018,.045,.075,1]});
+  d.effect('card',screenAt(1116,492,711),{card:'#'+typed(LOAD,m.t)+(mod(m.t,.7)<.4?'\u2588':''),near:.98,more:[.52,.93,.92,1]});
+ }
+ if(go>0&&out<1){
+  d.effect('flat',ALL,{near:.97,alpha:go*(1-out),more:[.004,.003,.006,1]});
+  // Stars that fly past, as long as they are fast
+  for(let i=0;i<150;i++){const z=mod(rnd(i*3+1)-m.t*(.16+.05*m.kick*0),1),k=.16/(z+.02),k2=.16/(z+.034),a=rnd(i*5+2)*2*PI,r=60+520*rnd(i*7+3),x=1085+r*cos(a)*k,y=430+r*sin(a)*k,x2=1085+r*cos(a)*k2,y2=430+r*sin(a)*k2,w=1+2.6*(1-z)**2,l=(1-z)*go*(1-out);if(x<420||x>1560||y<-20||y>1040)continue;
+   d.effect('flat',[[x2-w*sin(a),y2+w*cos(a)],[x-w*sin(a),y+w*cos(a)],[x2+w*sin(a),y2-w*cos(a)],[x+w*sin(a),y+-w*cos(a)]],{near:.97,alpha:l,more:i%7===0?[1,.25,.12,1]:[.75,.98,1,1]})}
+ }
+}
+// Balls on strings of arithmetic, round the sun. They go from a ring to a coil to a crate and back, and jump on the kick
+function balls(d,m,S,s,much,front){
+ const n=40,beat=m.kick*m.pulse,shape=mod(s/3.4,3),i0=floor(shape),k=ease((shape-i0-.55)/.45),A=m.clock*.9,B=.45+.25*sin(m.clock*.5);
+ const forms=[i=>{const a=i/n*2*PI;return [cos(a)*1.25,.16*sin(a*4+m.clock*3),sin(a)*1.25]},i=>{const a=i/n*4*PI+(i%2)*PI;return [cos(a)*.95,(i/n-.5)*1.7,sin(a)*.95]},i=>[(i%4-1.5)*.62,(floor(i/16)-.75)*.75,(floor(i/4)%4-1.5)*.62]];
+ const all=[];for(let i=0;i<n;i++){const a=forms[i0](i),b=forms[(i0+1)%3](i);let [x,y,z]=[0,1,2].map(j=>mix(a[j],b[j],k));y-=.10*beat*(i%3);[x,z]=[x*cos(A)+z*sin(A),z*cos(A)-x*sin(A)];[y,z]=[y*cos(B)-z*sin(B),y*sin(B)+z*cos(B)];all.push([x,y,z,i])}
+ for(const [x,y,z,i] of all.sort((p,q)=>q[2]-p[2])){if(front!==z<0)continue;const g=1400/(1400+z*250),X=S.x+x*250*g,Y=S.y+22+y*250*g,r=17*g*(.4+.6*much),l=.62+.38*clamp(.5-z*.5);
+  d.effect('globe',[[X-r,Y-r],[X+r,Y-r],[X-r,Y+r],[X+r,Y+r]],{near:front?.3:.12,alpha:much,now:[0,beat,0,0],more:i%2?[1*l,.10*l,.05*l,1]:[.45*l,.95*l,.95*l,1]})}
+}
+// When it is over the tube goes out, and we are back where every demo left us
+const DOS=[[0,'C:\\ASSEMBLY\\2011>'],[1.5,'CD ..\\2027',1.3],[3.4,'\n\nC:\\ASSEMBLY\\2027>']];
+function prompt(d,m,ALL){
+ const s=m.t-m.lines.at(-1).w.at(-1)-1.7;if(m.still||s<0)return;
+ const a=ease(s/.16),b=ease((s-.16)/.22),w=mix(1536,6,b),h=mix(1024,5,a),X=1085,Y=430;
+ for(const q of [[[0,0],[1536,0],[0,Y-h/2],[1536,Y-h/2]],[[0,Y+h/2],[1536,Y+h/2],[0,1024],[1536,1024]],[[0,0],[X-w/2,0],[0,1024],[X-w/2,1024]],[[X+w/2,0],[1536,0],[X+w/2,1024],[1536,1024]]])d.effect('flat',q,{near:.98,more:[.003,.003,.004,1]});
+ if(a>.5)d.effect('flat',[[X-w/2,Y-h/2],[X+w/2,Y-h/2],[X-w/2,Y+h/2],[X+w/2,Y+h/2]],{near:.98,alpha:a,more:s>.9?[.003,.003,.004,1]:[.8,1,1,1]});
+ if(s>1)d.effect('card',screenAt(1100,450,690),{card:'#'+typed(DOS,s-1)+(mod(s,.6)<.35?'_':' '),near:.98,more:[.80,.80,.78,1]});
+}
+// Film credits over a black that lifts from the horizon, and an explosion behind the hall when the last of them has gone
+const CARDS=[[17,'A|Red Trax & XETEK|production'],[19.7,'First presented at|Assembly 2011'],[22.4,'Music by|Red Trax'],[24.7,'Graphics by|a machine'],[27,'Code by|another machine']];
+function titles(d,m,ALL){
+ if(m.still||m.t<16.2||m.t>32.4)return;
+ const on=ease((m.t-16.2)/.8),dawn=ease((m.t-21.8)/1.6),out=ease((m.t-31.1)/1),bang=m.t-29.4;
+ d.effect('flat',ALL,{near:.98,alpha:on*mix(1,.66,dawn)*(1-ease(bang/.8)),more:[0,0,0,1]});
+ for(const [t,text] of CARDS){const s=m.t-t,a=ease(s/.6)*(1-ease((s-1.75)/.55));if(a>.01){const w=760*(1+.02*s);d.effect('card',[[1085-w/2,330-w*.15],[1085+w/2,330-w*.15],[1085-w/2,330+w*.15],[1085+w/2,330+w*.15]],{card:text,near:.98,alpha:a})}}
+ if(bang>0)d.effect('blast',ALL,{near:-1,now:[0,0,0,(1-out)*exp(-bang*.7)*min(1,bang*8)],more:[1100,412,20+1500*ease(bang/2.6)**1.2,0]});
+}
 const GREETS='RED TRAX SENDS GREETINGS TO ... XETEK ... JERE ... DTSES ... EVERYONE AT ASSEMBLY 2011 ... AND THE BOYS UNDER THE BLANKET';
 // Steam that keeps rising: the painted wisp climbs, widens and thins out, and the next one is already under it
 function boil(d,m,p,c,behind,much){
@@ -731,12 +796,18 @@ singularity(d,m,p){
  const well={near:.3,now:[m.clock,beat,m.b,max(0,fall+1)*1.15+.16*(floor(m.b)+ease((m.b-floor(m.b))/.45))],more:[X,Y,mix(112*s,620,ease((fall-1.5)/.8)),fall<0?0:ease((m.t-last-4)/9)]};
  if(fall>2.3)return d.effect('tunnel',ALL,well);
  if(fall>0){d.closer(s,953,474,X,Y);d.quad('back',ALL,{flat:true})}
+ const whole=at(/^You gave me/)?.w.at(-1)??1e9,ours=at(/^OUR/)?.w.at(-1)??1e9; // the last words before the fire, and before the solid drops in
  const c=m.clock,L=p.lamp,lit=m.still?1:1+.30*m.kick*m.pulse;
  for(const [n,i] of [['cloth-1',0],['cloth-2',1.7]]){const q=p[n],s=m.still?0:.012*sin(c*.7+i)+.006*sin(c*1.6+i*2);d.put(n,q.x,q.y,{w:q.w*(1-.05*abs(s)*10),lean:s,turn:-.3*s})}
  d.put('lamp',L.x,L.y,{w:L.w,turn:m.still?0:.020*sin(c*.85)+.009*sin(c*1.37+1),tint:[lit,lit,lit]});
+ const rings=m.still||m.t>wait?0:ease((m.t-wait+7.3)/.5);if(rings>0)d.effect('rings',ALL,{near:.04,behind:'RG',alpha:rings,now:[m.clock,beat,m.b*.5,0]});
  d.effect('plasma',G,{near:.6,behind:'G',alpha:plasma,now:[m.t,beat,m.b,0]});
  atScreen(d,m,p);
  if(plasma>0)d.effect('mirror',[[1140,230],[1424,230],[1140,514],[1424,514]],{behind:'R',alpha:.42*plasma,now:[m.t,beat,m.b,0]});
+ const burn=m.still?0:ease((m.t-whole)/.9)*(1-ease((m.t-whole-4.9)/.7));if(burn>.01)for(const [w,k] of [[1,1],[.62,.8]])d.effect('fire',[[954-185*w,40],[954+185*w,40],[954-172*w,592],[954+172*w,592]],{near:.65,alpha:k*min(1,burn*1.6),now:[m.clock+k*9,beat,m.b,0],more:[1.55*burn,0,0,0]});
+ if(burn>.01)d.put('head',p.head.x,p.head.y,{w:p.head.w,behind:'R'});
+ if(!m.still&&m.t>ours+.4&&m.t<ours+8)glenz(d,m,m.t-ours-.5,ease((m.t-ours-.4)/.5),3.7);
+ titles(d,m,ALL);loader(d,m,ALL);
  if(fall>-.9){d.effect('tunnel',G,{...well,behind:'G',alpha:ease((fall+.9)/.7)});if(fall>1.9)d.effect('tunnel',ALL,{...well,alpha:ease((fall-1.9)/.4)})}
 },
 // The hall has opened into space. The sun swells with the kick between the two halves of its rings
@@ -745,12 +816,16 @@ singularity(d,m,p){
  // Before the last line, greetings, as at the end of every old demo
  const end=m.lines.at(-1).t,from=m.lines.at(-2).w.at(-1)+.5,sky=[[0,0],[d.W,0],[0,560],[d.W,560]],hello=!m.still&&m.t>from&&m.t<end;
  if(hello)d.effect('bars',sky,{near:.1,alpha:ease((m.t-from)/1.2)*(1-ease((m.t-end+1.3)/1)),now:[m.clock,beat,m.b,0],more:[0,300,96,0]});
+ const orbit=hello?ease((m.t-from-.3)/1.4)*(1-ease((m.t-end+1.4)/1)):0;
  d.put('ring-back',S.x,S.y,{w:p['ring-back'].w,turn:tilt});
+ if(orbit>0)balls(d,m,S,m.t-from,orbit,false);
  d.put('sun',S.x,S.y,{w,turn});
  if(beat>.02)d.put('sun',S.x,S.y,{w:w*1.07,turn:-turn,glow:true,alpha:.22*beat});
  d.put('ring-front',S.x,S.y,{w:p['ring-front'].w,turn:tilt});
+ if(orbit>0)balls(d,m,S,m.t-from,orbit,true);
  if(hello)d.effect('scroller',sky,{text:GREETS,near:.3,now:[m.clock,beat,m.b,0],more:[d.W-(GREETS.length*60+960)*(m.t-from)/(end-.6-from),270,10,0]});
  atScreen(d,m,p);
+ prompt(d,m,[]);
 },
 // A row at the party. The player leans in to the kick, and the one who isn't playing turns to look at him while the machine asks
 'singularity-row'(d,m,p){
@@ -806,6 +881,15 @@ singularity(d,m,p){
  }
  d.put('man',M.x+go*150+(m.still?0:7*sin(c*.37)),M.y+go*30+(m.still?0:11*sin(c*.61)),{w:M.w*(1-.22*go),turn:m.still?0:.030*sin(c*.43+1)});
  if(go<1)d.put('gamers',G.x,G.y+(m.still?0:3*beat)+go*260,{w:G.w,alpha:1-go});
+},
+// The face from Second Reality, and the ball-headed man's own head as the lens that bounces over it. Then the face turns and zooms away
+'singularity-face'(d,m,p){
+ if(m.still)return;
+ const ALL=[[0,0],[d.W,0],[0,d.H],[d.W,d.H]],go=m.lines.filter(l=>/^What did you expect/.test(l.x))[0].w.at(-1)+3,s=m.t-go,beat=m.kick*m.pulse,b=m.b/4,u=b-floor(b),R=150;
+ for(const [x,y] of p.eyes||[]){const w=50,h=22;d.quad('back',[[x-w,y-h],[x+w,y-h],[x-w,y+h],[x+w,y+h]],{flat:true,glow:true,near:-1,alpha:.08+.5*beat,frame:[(x-w)/d.W,(y-h)/d.H,(x+w)/d.W,(y+h)/d.H]})}
+ const sway=1085+215*sin(s*1.25-1.9),Y=800-R*.6-500*4*u*(1-u)-900*ease((.9-s)/1.2),roto=ease((s-6.9)/.5);
+ d.effect('lens',ALL,{art:'back',near:.9,now:[m.clock,beat,m.b,0],more:[sway,Y,R*(1+.05*beat),0]});
+ if(roto>0){const r=s-6.9;d.effect('roto',ALL,{art:'back',near:.5,alpha:roto,now:[m.clock,beat,m.b,0],more:[1085,500,1+1.9*sin(min(r,9)*.55)**2,.9*r*ease(r/2)*(1+.25*sin(r))]})}
 },
 // Five in the morning. The people breathe, each at a pace of their own; the machines are wide awake
 'singularity-morning'(d,m,p){

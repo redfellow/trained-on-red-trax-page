@@ -870,6 +870,7 @@ const work={
  'singularity-sun':[[322.8,123.8,26.2],[[286.8,34.0],[236.7,51.6],[217.9,66.3],[241.5,69.4],[293.7,59.0],[343.8,41.4],[362.6,26.7],[339.0,23.6],[286.8,34.0],[236.7,51.6],[217.9,66.3]]],
  'singularity-row':[[309,86.8,25],[[178,122],[201,196],[268,206],[329,214],[362,150],[340,60],[258,14],[190,44],[140,70],[178,122]]],
  'singularity-blanket':[[285,143,0],[[217,134],[206,186],[252,220],[322,230],[374,196],[378,84],[332,44],[250,40],[184,74],[217,134]]],
+ 'singularity-face':[[285,143,0],[[176,60],[196,190],[262,226],[330,214],[368,150],[356,50],[272,16],[200,30],[176,60]]],
  'singularity-tunnel':[[305.3,85.3,8.8],[[222,217],[185,202],[182,115],[182,60],[227,33],[288,33],[366,38],[366,104],[366,170],[323,217],[260,120],[222,217]]],
  'singularity-morning':[[319.3,73.3,14.3],[[159,92],[212,81],[269,89],[300,30],[366,10],[353,90],[340,140],[249,151],[180,150],[159,92]]],
  remember:[[278.9,122.6,5],[[178,166],[186,120],[205,92],[238,112],[262,140],[292,104],[318,92],[340,122],[352,150],[306,168]]],
@@ -923,6 +924,7 @@ const FRONT=1.1,depths={
  'singularity-sun':[0.1,0.1,0.3,0.3,0.3,0.3,0.3,0.1,0.1,0.1,0.3],
  'singularity-row':[.74,.85,.88,.9,.6,.2,.2,.12,.12,.74],
  'singularity-blanket':[.8,.88,.92,.95,.9,.2,.12,.1,.2,.8],
+ 'singularity-face':Array(9).fill(.95),
  'singularity-tunnel':[.74,.74,.7,.7,.7,.7,.74,.74,.74,.74,.1,.74],
  'singularity-morning':[.3,.2,.5,.15,.1,.56,.6,.6,.4,.3],
  remember:[.6,.55,.5,.25,.2,.2,.2,.5,.6,.7],
@@ -1044,7 +1046,7 @@ function scoreAt(t,s){
 }
 // Belts, trains and cars run on beats, twice as fast in a drop. Counted from the start, so a seek lands right.
 // Where loose pieces do the moving, the drawn light steps back
-const CALM={'path-doors':.45,'first-sketch':.3,'first-agents':.45,'path-photos':.35,'path-fishing':.5,'voice-parliament':.34,'voice-detour':.5,'voice-square':.25,'voice-ribbon':.7,'legacy-rage':.5,'legacy-shave':.6,'remember-bees':.6,singularity:.42,'singularity-sun':.6,'singularity-row':.4,'singularity-blanket':.3,'singularity-tunnel':.45,'singularity-morning':.25};
+const CALM={'path-doors':.45,'first-sketch':.3,'first-agents':.45,'path-photos':.35,'path-fishing':.5,'voice-parliament':.34,'voice-detour':.5,'voice-square':.25,'voice-ribbon':.7,'legacy-rage':.5,'legacy-shave':.6,'remember-bees':.6,singularity:.42,'singularity-sun':.6,'singularity-row':.4,'singularity-blanket':.3,'singularity-face':.3,'singularity-tunnel':.45,'singularity-morning':.25};
 // Where the bass has gone there is nothing to push them: they glide on slowly, without a beat.
 const strides=new WeakMap(),pulseAt=(s,i)=>s?.pulse?.[Math.max(0,i)]??1;
 function stridesAt(s,t,even){ // even: the wheel, which keeps its pace in a drop
@@ -1314,6 +1316,12 @@ function render(r,t,bands,still,blend){
  intensity*=CALM[pic]??1;
  let deepAt=0;
  if(pic==='singularity'&&!still){const last=r.lines.filter(l=>/^What did you expect/.test(l.x)).at(-1)?.w.at(-1)??Infinity;deepAt=ease((t-last-2.1)/1.6);intensity*=1-.55*deepAt}
+ if(pic==='singularity'&&!still){ // whole-picture effects that leave nothing of the painted light: the loader and the stars, the credits, the solid
+   const ours=r.lines.find(l=>/^OUR/.test(l.x))?.w.at(-1)??Infinity;
+   deepAt=Math.max(deepAt,1-ease((t-10.4)/1.4),ease((t-16.2)/.8)*(1-ease((t-29.4)/.8)),ease((t-ours-.4)/.5)*(1-ease((t-ours-8)/.5)));
+   if(t<11.8)intensity*=ease((t-10.4)/1.4);
+ }
+ if(pic==='singularity-sun'&&!still)intensity*=1-ease((t-(r.lines.at(-1).w?.at(-1)??Infinity)-1.6)/.2);
  if(pic==='singularity-sun'&&!still&&t>r.lines.at(-2)?.w?.at(-1)+.5&&t<r.lines.at(-1).t)intensity*=.35; // the greetings are to be read
  if(pic==='forty-meeting')intensity*=.72;
  if(pic==='price-harvest')intensity*=.6;

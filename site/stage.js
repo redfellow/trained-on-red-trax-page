@@ -220,7 +220,7 @@ void main(){
  vec3 raw=pixel(q).rgb;
  float luma=dot(raw,vec3(.32,.54,.14));
  if(extra.x<.5)map=vec3(.25+.55*luma,luma*luma,material==1?smoothstep(.35,.68,q.y):luma*.18);
- if(family==7||blend.w>0.){float now=deep.z>0.?textureLod(room,q,0.).r:texture(room,q).r;map.gb*=1.-(family==7?1.:blend.w)*smoothstep(.04,.12,abs(now-map.r));map.r=now;} // nothing behind a loose piece shines through it
+ if(family==7||blend.w>0.){float now=deep.z>0.?textureLod(room,q,0.).r:texture(room,q).r;map.gb*=1.-(family==7?1.:min(1.,blend.w))*max(smoothstep(.04,.12,abs(now-map.r)),blend.w-1.);map.r=now;} // nothing behind a loose piece shines through it
  map.gb*=1.-deep.w; // deep.w: 1 where everything the light knows is under sheets
  float d=map.r,g=map.g,f=map.b;
  vec2 normal=deep.z>0.?vec2(0.):vec2(dFdx(d),dFdy(d))*grade.xy;
@@ -1312,6 +1312,9 @@ function render(r,t,bands,still,blend){
  const blocks=still?0:blocksAt(r,t,s);if(blocks)intensity*=.25;
  if(pic==='remember'&&!still)intensity*=.12+.88*awakeAt(s,t); // under the sheets there is nothing to light
  intensity*=CALM[pic]??1;
+ let deepAt=0;
+ if(pic==='singularity'&&!still){const last=r.lines.filter(l=>/^What did you expect/.test(l.x)).at(-1)?.w.at(-1)??Infinity;deepAt=ease((t-last-2.1)/1.6);intensity*=1-.55*deepAt}
+ if(pic==='singularity-sun'&&!still&&t>r.lines.at(-2)?.w?.at(-1)+.5&&t<r.lines.at(-1).t)intensity*=.35; // the greetings are to be read
  if(pic==='forty-meeting')intensity*=.72;
  if(pic==='price-harvest')intensity*=.6;
  if(pic==='price-receipt')intensity*=.42; // white paper burns out
@@ -1349,12 +1352,12 @@ function render(r,t,bands,still,blend){
  rect,cam:[x,y,scale,W<800?1:0],mouse:[mx,my,still?0:hand*life,cursor[3]],
  hit:[K,E,hats,still?0:a.accent],
  tone:[D,B,still?0:cool,a.firstBeat?1:0],clock4:[clock,a.b,a.age,life],
- light:[gx/100,gy/100,gw/185,gh/185],ball:pic==='path-doors'&&!still&&t<(r.lines.find(l=>/^Wider/.test(l.x))?.t??0)+.8?[-1,-1,.01,0]:[hx/384,hy/256,rad/256,0],
+ light:[gx/100,gy/100,gw/185,gh/185],ball:deepAt>0||pic==='path-doors'&&!still&&t<(r.lines.find(l=>/^Wider/.test(l.x))?.t??0)+.8?[-1,-1,.01,0]:[hx/384,hy/256,rad/256,0],
  story:[story,u,mode,intensity],hero:[lead(0),lead(1),intensity*(.71+.52*K+.55*story+.56*D),phase],
  impulse:[ease(a.age/1.52),a.impact,a.b,a.elapsed],extra:[r.tex.map?1:0,phaseClock,rest,still?-1:hats],
  grade:[canvas.width,canvas.height,lit,1],
  spin:r.tex.disc&&!still?wheelAt(s,t):[0,0,0,0],
- blend:[blend,(origin[0]-rect[0])/rect[2],(origin[1]-rect[1])/rect[3],pic==='singularity-tunnel'&&!still?ease((t-(r.lines.find(l=>/^Artificial/.test(l.x))?.t??Infinity))/.9):0], // the last one: the painted hall has gone dark behind the cube
+ blend:[blend,(origin[0]-rect[0])/rect[2],(origin[1]-rect[1])/rect[3],still?0:deepAt>0?1+deepAt:pic==='singularity-tunnel'?ease((t-(r.lines.find(l=>/^Artificial/.test(l.x))?.t??Infinity))/.9):0], // the last one: the painted hall has gone dark behind the cube, or we have left the painting for the tunnel
  deep:[mix(lead(2),FRONT,story),blue,blocks,pic==='remember'&&!still?1-awakeAt(s,t):0],
  field:[.44+E*.65+D*.6,W<800?1.52:Math.min(1.72,Math.max(1.25,925/H)),intensity*(.62+E*.47+D*.36+story*.29),direction],
  };

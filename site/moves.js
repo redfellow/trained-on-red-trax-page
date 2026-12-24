@@ -28,6 +28,7 @@ function look(m,x,y,a,most){
 }
 // A straight line between two points, from the piece called thread
 const string=(d,a,b,w,o)=>{const n=hypot(b[0]-a[0],b[1]-a[1])||1,x=(a[1]-b[1])/n*w/2,y=(b[0]-a[0])/n*w/2;d.quad('thread',[[a[0]-x,a[1]-y],[b[0]-x,b[1]-y],[a[0]+x,a[1]+y],[b[0]+x,b[1]+y]],{flat:true,...o})};
+const GREETS='RED TRAX SENDS GREETINGS TO ... XETEK ... JERE ... DTSES ... EVERYONE AT ASSEMBLY 2011 ... AND THE BOYS UNDER THE BLANKET';
 // Steam that keeps rising: the painted wisp climbs, widens and thins out, and the next one is already under it
 function boil(d,m,p,c,behind,much){
  const o={behind};if(m.still)return d.put('steam',p.x,p.y,{w:p.w,...o});
@@ -720,19 +721,35 @@ synaesthesia(d,m,p){
  d.put('hand',H.x+dx+away*330,H.y+dy-away*150,{w:H.w,turn:.05*near+(m.still?0:.01*sin(c*.6))});
 },
 // The hall: the big lamp and the red cloths hang in the draught of ten thousand fans
+// Between the verses the screen shows what the old demos were made of. After the cube a plasma, which the ball mirrors.
+// After the last "What did you expect?" a tunnel: we fall into the screen and through it, towards the light of the sun that comes next
 singularity(d,m,p){
+ const at=re=>m.lines.filter(l=>re.test(l.x)).at(-1),wait=at(/^The man who owns/)?.t??0,last=at(/^What did you expect/)?.w.at(-1)??1e9,next=at(/^You ask me what/)?.t??1e9;
+ const beat=m.still?0:m.kick*m.pulse,plasma=m.still||m.t>wait?0:ease((m.t-wait+11.3)/.9),fall=m.still||m.t>next+1?-1:m.t-last-2.1;
+ const G=[[832,356],[1074,356],[832,592],[1078,590]],ALL=[[0,0],[d.W,0],[0,d.H],[d.W,d.H]],go=ease(fall/2.3),s=9.5**go,home=ease((m.t-next+5)/4.2);
+ const X=mix(mix(953,1060,go),1160,home),Y=mix(mix(474,470,go),186,home);
+ const well={near:.3,now:[m.clock,beat,m.b,max(0,fall+1)*1.15+.16*(floor(m.b)+ease((m.b-floor(m.b))/.45))],more:[X,Y,mix(112*s,620,ease((fall-1.5)/.8)),fall<0?0:ease((m.t-last-4)/9)]};
+ if(fall>2.3)return d.effect('tunnel',ALL,well);
+ if(fall>0){d.closer(s,953,474,X,Y);d.quad('back',ALL,{flat:true})}
  const c=m.clock,L=p.lamp,lit=m.still?1:1+.30*m.kick*m.pulse;
  for(const [n,i] of [['cloth-1',0],['cloth-2',1.7]]){const q=p[n],s=m.still?0:.012*sin(c*.7+i)+.006*sin(c*1.6+i*2);d.put(n,q.x,q.y,{w:q.w*(1-.05*abs(s)*10),lean:s,turn:-.3*s})}
  d.put('lamp',L.x,L.y,{w:L.w,turn:m.still?0:.020*sin(c*.85)+.009*sin(c*1.37+1),tint:[lit,lit,lit]});
+ d.effect('plasma',G,{near:.6,behind:'G',alpha:plasma,now:[m.t,beat,m.b,0]});
  atScreen(d,m,p);
+ if(plasma>0)d.effect('mirror',[[1140,230],[1424,230],[1140,514],[1424,514]],{behind:'R',alpha:.42*plasma,now:[m.t,beat,m.b,0]});
+ if(fall>-.9){d.effect('tunnel',G,{...well,behind:'G',alpha:ease((fall+.9)/.7)});if(fall>1.9)d.effect('tunnel',ALL,{...well,alpha:ease((fall-1.9)/.4)})}
 },
 // The hall has opened into space. The sun swells with the kick between the two halves of its rings
 'singularity-sun'(d,m,p){
  const c=m.clock,S=p.sun,beat=m.still?0:m.kick*m.pulse*(.5+.5*m.life),tilt=m.still?0:.006*sin(c*.31),w=S.w*(1+.030*beat+.012*(m.still?0:sin(c*.8))),turn=m.still?0:.05*sin(c*.23);
+ // Before the last line, greetings, as at the end of every old demo
+ const end=m.lines.at(-1).t,from=m.lines.at(-2).w.at(-1)+.5,sky=[[0,0],[d.W,0],[0,560],[d.W,560]],hello=!m.still&&m.t>from&&m.t<end;
+ if(hello)d.effect('bars',sky,{near:.1,alpha:ease((m.t-from)/1.2)*(1-ease((m.t-end+1.3)/1)),now:[m.clock,beat,m.b,0],more:[0,300,96,0]});
  d.put('ring-back',S.x,S.y,{w:p['ring-back'].w,turn:tilt});
  d.put('sun',S.x,S.y,{w,turn});
  if(beat>.02)d.put('sun',S.x,S.y,{w:w*1.07,turn:-turn,glow:true,alpha:.22*beat});
  d.put('ring-front',S.x,S.y,{w:p['ring-front'].w,turn:tilt});
+ if(hello)d.effect('scroller',sky,{text:GREETS,near:.3,now:[m.clock,beat,m.b,0],more:[d.W-(GREETS.length*60+960)*(m.t-from)/(end-.6-from),270,10,0]});
  atScreen(d,m,p);
 },
 // A row at the party. The player leans in to the kick, and the one who isn't playing turns to look at him while the machine asks

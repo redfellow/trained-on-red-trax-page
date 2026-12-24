@@ -5,7 +5,7 @@ function PARTS(gl,moves,reduced){
 const W=1536,H=1024;
 const vs=`#version 300 es
 precision highp float;
-uniform vec4 a,b,frame;uniform vec4 far;
+uniform vec4 a,b,frame;uniform vec4 far;uniform vec3 view; // view: how much closer we are, and how far the painting has slid
 out vec3 st;
 void main(){
  int i=gl_VertexID; // top left, top right, bottom left, bottom right
@@ -13,7 +13,7 @@ void main(){
  float q=i==0?far.x:i==1?far.y:i==2?far.z:far.w;
  vec2 c=vec2(float(i&1),float(i>>1));
  st=vec3(mix(frame.xy,frame.zw,c)*q,q);
- gl_Position=vec4(p/vec2(1536.,1024.)*2.-1.,0.,1.);
+ gl_Position=vec4((p*view.x+view.yz)/vec2(1536.,1024.)*2.-1.,0.,1.);
 }`;
 const fs=`#version 300 es
 precision highp float;
@@ -22,9 +22,9 @@ layout(location=0) out vec4 frag;
 layout(location=1) out vec4 deep; // how near it is, for the particles
 uniform sampler2D art,front,order,ground;
 uniform float z;
-uniform vec4 tint,hide,shape;uniform vec2 size;uniform vec4 span;
+uniform vec4 tint,hide,shape;uniform vec2 size;uniform vec4 span;uniform vec3 view;
 void main(){
- vec2 uv=st.xy/st.z,at=gl_FragCoord.xy/size;
+ vec2 uv=st.xy/st.z,at=(gl_FragCoord.xy/size-view.yz/vec2(1536.,1024.))/view.x;
  vec4 c=texture(art,uv);
  float keep=1.-min(1.,dot(texture(front,at).rgb,hide.rgb));
  // span: only what the order picture says lies between two moments is there
@@ -38,6 +38,80 @@ void main(){
  float near=z<-1.5?texture(ground,uv).r:z,solid=z<-.5&&z>-1.5?0.:frag.a;
  deep=vec4(near*solid,0.,0.,solid);
 }`;
+// What the old demos drew with nothing but arithmetic: 1 plasma, 2 plasma mirrored in a ball, 3 the tunnel, 4 copper bars, 5 the scroller
+const old=`#version 300 es
+precision highp float;
+in vec3 st;
+layout(location=0) out vec4 frag;
+layout(location=1) out vec4 deep;
+uniform sampler2D front,words;
+uniform int kind;
+uniform float z;
+uniform vec4 tint,hide,now,more; // now: seconds, kick, beat, anything. more: a middle in painting pixels, a size, anything
+uniform vec2 size;uniform vec3 view;
+const vec3 ICE=vec3(.50,.95,.93),RED=vec3(1.,.13,.05);
+float hash(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+vec3 plasma(vec2 q){
+ float t=now.x;q=(floor(q*vec2(56.,52.))+.5)/vec2(56.,52.);
+ vec2 eye=q-.5-.32*vec2(sin(t*.7),cos(t*.9));
+ float v=sin(q.x*8.+t*1.5)+sin(q.y*7.-t*1.2)+sin((q.x+q.y)*7.+t)+sin(length(eye)*15.-t*3.-now.y*1.4);
+ v=floor(sin(v*1.9+t*.6)*7.+.5)/7.;
+ return (v>0.?ICE*v:RED*-v)*(.95+.5*now.y)+vec3(.05,.01,.015);
+}
+float box(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+// How far the tunnel has bent aside at a depth. It straightens out far away, so there is one far end
+vec2 bent(float d,float t){float k=4.*(1.-exp(-d*.25));return .10*(vec2(sin(k*.62+t*.8),cos(k*.5+t*.63))-vec2(sin(t*.8),cos(t*.63)))*min(1.,d*.3);}
+vec4 tunnel(vec2 px){
+ vec2 p=(px-more.xy)/more.z;float t=now.x,unit=1./(more.z*size.x/1536.),d=.5/max(length(p),.004);
+ for(int i=0;i<4;i++)d=.5/max(length(p-bent(d,t)),.004);
+ float end=length(p-bent(60.,t));p-=bent(d,t); // end: how far from the light we look
+ float r=max(length(p),.004),turn=atan(p.y,p.x)/6.28318+.045*sin(t*.5)*min(d,9.)+t*.035;
+ vec2 g=vec2(turn*12.,(d+now.w)*3.8),id=vec2(mod(floor(g.x),12.),floor(g.y)),f=fract(g)-.5;
+ float foot=max(d/r*unit*3.8,unit/r*1.9),aa=max(foot,.012),far=smoothstep(.22,.7,foot);
+ float h=hash(id),lit=h>.12?.55+.45*hash(id+floor(now.z*2.)*.37):.06;
+ float glass=1.-smoothstep(-aa,aa,box(f,vec2(.35,.32),.11)),shell=1.-smoothstep(-aa,aa,box(f,vec2(.44,.42),.06));
+ float a=1.5708*(floor(now.z)+smoothstep(0.,.35,fract(now.z)))*(h>.5?1.:-1.)+h*6.28;vec2 e=vec2(f.x*cos(a)-f.y*sin(a),f.x*sin(a)+f.y*cos(a));
+ float ring=1.-smoothstep(.018,.018+aa,abs(length(f)-.2));ring=max(ring,(1.-smoothstep(.015,.015+aa,abs(e.y-.09)))*step(length(f),.2));
+ vec3 light=h>.93?RED:ICE,c=mix(vec3(.022,.014,.012),vec3(.17,.12,.085)*(.6+.8*(f.y+.5)),shell);
+ c=mix(c,light*lit*(1.-.55*dot(f,f)*4.)*(1.-.88*ring),glass);
+ float lamp=step(.6,hash(id+7.))*(1.-smoothstep(.02,.02+aa,length(f-vec2(.47,.3))));c+=lamp*(hash(id+3.)>.5?RED:vec3(.2,1.,.3));
+ c=mix(c,ICE*.27+vec3(.03,.01,0.),far);
+ // Every beat sends a wave of light away from us
+ float wave=exp(-abs(d-.6-fract(now.z)*7.)*1.6)*(1.-fract(now.z))*(.5+.5*now.y);
+ c*=(1.15+1.5*wave)*exp(-d*.17);
+ c+=vec3(1.,.55,.18)*(more.w*(.0275/(end*end+.035)+.5*exp(-end*3.)))+vec3(1.,.8,.55)*.0022/(end*end+.004);
+ return vec4(c,1.);
+}
+vec4 bars(vec2 px){
+ vec4 c=vec4(0);
+ for(int i=0;i<6;i++){
+  float a=now.x*1.9+float(i)*.46,y=(px.y-more.y-more.z*sin(a))/(15.+3.*now.y);
+  if(abs(y)<1.){float s=1.-y*y,top=pow(max(0.,1.-abs(y+.3)),6.);c=vec4(mix(vec3(.22,.015,.01),vec3(1.,.27,.07),s*s)*(.62+.38*cos(a))+vec3(1.,.8,.6)*top*.55,1.);}
+ }
+ return c;
+}
+float ink(vec2 px){
+ float x=floor(px.x/5.)*5.,y=px.y-more.y-38.*sin(x*.0075+now.x*3.1)-7.*sin(x*.017-now.x*2.3);
+ ivec2 k=ivec2(floor(vec2(px.x-more.x,y)/more.z)),most=textureSize(words,0);
+ return k.x<0||k.y<0||k.x>=most.x||k.y>=most.y?0.:texelFetch(words,k,0).r;
+}
+vec4 scroller(vec2 px){
+ float x=floor(px.x/5.)*5.,y=(px.y-more.y-38.*sin(x*.0075+now.x*3.1)-7.*sin(x*.017-now.x*2.3))/more.z/7.,on=ink(px),under=ink(px-vec2(7.,8.));
+ vec3 c=y<.5?mix(vec3(.45,.88,.95),vec3(1.),smoothstep(0.,.42,y)):mix(vec3(.16,.46,.62),vec3(.70,1.,.98),smoothstep(.5,.85,y));
+ return on>.5?vec4(c*(1.+.25*now.y),1.):vec4(0.,0.,0.,.9*under);
+}
+void main(){
+ vec2 uv=st.xy/st.z,sheet=gl_FragCoord.xy/size,at=(sheet-view.yz/vec2(1536.,1024.))/view.x,px=sheet*vec2(1536.,1024.);
+ vec4 c=vec4(0);
+ if(kind==1){vec2 e=abs(uv-.5)*2.;c=vec4(plasma(uv)*(1.-.45*pow(max(e.x,e.y),4.))*(.90+.10*sin(uv.y*340.)),1.);}
+ if(kind==2){vec2 q=uv*2.-1.;float r=length(q);if(r<1.)c=vec4(plasma(.5+q*.5*asin(r)/max(r,.01)/1.2)*smoothstep(1.,.86,r)*smoothstep(.30,-.9,q.x-.2*q.y),0.);}
+ if(kind==3)c=tunnel(px);
+ if(kind==4)c=bars(px);
+ if(kind==5)c=scroller(px);
+ c*=(1.-min(1.,dot(texture(front,at).rgb,hide.rgb)))*tint.a;
+ frag=c;deep=vec4(max(z,0.)*c.a,0.,0.,z<0.?0.:c.a);
+}`;
+function link(fs){
 const p=gl.createProgram();
 for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
  const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
@@ -46,7 +120,12 @@ for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
 }
 gl.linkProgram(p);
 if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
-const loc=Object.fromEntries(['a','b','frame','far','art','front','order','tint','hide','shape','size','span','z','ground'].map(k=>[k,gl.getUniformLocation(p,k)]));
+return p;
+}
+const spots=(p,all)=>Object.fromEntries(all.map(k=>[k,gl.getUniformLocation(p,k)]));
+const p=link(fs),loc=spots(p,['a','b','frame','far','art','front','order','tint','hide','shape','size','span','z','ground','view']);
+let demo=null,view=[1,0,0]; // demo is made when a song first asks for it
+
 const board=gl.createFramebuffer(),sheet=gl.createTexture(),depth=gl.createTexture(),blank=gl.createTexture();
 gl.bindTexture(gl.TEXTURE_2D,blank);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
 for(const tex of [sheet,depth]){gl.bindTexture(gl.TEXTURE_2D,tex);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE)}
@@ -123,7 +202,33 @@ function put(name,x,y,o={}){
  const at=(u,v)=>{const dy=(v*i.h-py)*sy,dx=(u*i.w-px)*sx-dy*lean;return [x+dx*m-dy*n,y+dx*n+dy*m]};
  quad(name,[at(f[0],f[1]),at(f[2],f[1]),at(f[0],f[3]),at(f[2],f[3])],{...o,flat:true});
 }
-const api={quad,put,size:name=>names[now]?.[name]||{w:1,h:1},W,H};
+// Letters of five by seven dots, a column at a time, the lowest bit on top
+const FONT={A:'7E1111117E',B:'7F49494936',C:'3E41414122',D:'7F4141221C',E:'7F49494941',F:'7F09090901',G:'3E4149497A',H:'7F0808087F',I:'00417F4100',J:'2040413F01',K:'7F08142241',L:'7F40404040',M:'7F020C027F',N:'7F0408107F',O:'3E4141413E',P:'7F09090906',Q:'3E4151215E',R:'7F09192946',S:'4649494931',T:'01017F0101',U:'3F4040403F',V:'1F2040201F',W:'3F4038403F',X:'6314081463',Y:'0708700807',Z:'6151494543',
+ 0:'3E5149453E',1:'00427F4000',2:'4261514946',3:'2141454B31',4:'1814127F10',5:'2745454539',6:'3C4A494930',7:'0171090503',8:'3649494936',9:'064949291E','.':'0060600000','!':'00005F0000'};
+function write(text){
+ const w=text.length*6,data=new Uint8Array(w*7);
+ [...text].forEach((l,i)=>{const f=FONT[l];if(f)for(let x=0;x<5;x++)for(let y=0;y<7;y++)if(parseInt(f.substr(x*2,2),16)>>y&1)data[y*w+i*6+x]=255});
+ bind(4,demo.words);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);const flip=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,w,7,0,gl.RED,gl.UNSIGNED_BYTE,data);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flip);
+ for(const k of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
+ for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+ demo.text=text;
+}
+const KINDS={plasma:1,mirror:2,tunnel:3,bars:4,scroller:5};
+function effect(kind,c,o={}){
+ const alpha=o.alpha??1;if(alpha<=.002)return;
+ if(!demo){const q=link(old);demo={p:q,loc:spots(q,['a','b','frame','far','front','words','kind','z','tint','hide','now','more','size','view']),words:gl.createTexture(),text:null}}
+ const l=demo.loc;if(o.text&&o.text!==demo.text)write(o.text);
+ bind(4,demo.words);gl.useProgram(demo.p);
+ gl.uniform4f(l.a,...c[0],...c[1]);gl.uniform4f(l.b,...c[2],...c[3]);gl.uniform4fv(l.far,FLAT);gl.uniform4fv(l.frame,WHOLE);
+ gl.uniform1i(l.front,1);gl.uniform1i(l.words,4);gl.uniform1i(l.kind,KINDS[kind]);gl.uniform1f(l.z,o.near??-1);
+ gl.uniform4f(l.tint,1,1,1,alpha);gl.uniform4fv(l.hide,HIDE[o.behind]||[0,0,0,0]);gl.uniform4fv(l.now,o.now);gl.uniform4fv(l.more,o.more||[0,0,1,0]);
+ gl.uniform2f(l.size,Math.round(W*made),Math.round(H*made));gl.uniform3fv(l.view,view);
+ gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.useProgram(p);
+}
+// Come s times closer: what is at x, y in the painting is then seen at X, Y
+function closer(s,x,y,X=x,Y=y){view=[s,X-x*s,Y-y*s];gl.uniform3fv(loc.view,view)}
+const api={quad,put,effect,closer,size:name=>names[now]?.[name]||{w:1,h:1},W,H};
 function compose(tex,pic,state,scale=1){
  own=tex.parts;now=pic;names[pic]=tex.info.sprites||tex.info;
  size(scale);
@@ -134,7 +239,7 @@ function compose(tex,pic,state,scale=1){
  const w=Math.round(W*scale),h=Math.round(H*scale);
  gl.viewport(0,0,w,h);gl.useProgram(p);
  gl.uniform1i(loc.art,0);gl.uniform1i(loc.front,1);gl.uniform1i(loc.order,2);gl.uniform1i(loc.ground,3);
- gl.uniform2f(loc.size,w,h);
+ gl.uniform2f(loc.size,w,h);closer(1,0,0);
  bind(1,own.front||blank);bind(2,blank);bind(3,tex.map||blank);
  gl.enable(gl.BLEND);gl.blendEquation(gl.FUNC_ADD);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  quad('back',[[0,0],[W,0],[0,H],[W,H]],{flat:true});

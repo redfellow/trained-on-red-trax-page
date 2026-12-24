@@ -64,7 +64,7 @@ path(){ // everything the machine says comes with a source, and in the end every
 // ---- The pictures of each song: the line that brings each one on. Without a name, the song's main picture comes back
 const SHOTS={
 forty:[[/^Twenty-three/,"forty-wheel"],[/^Forty cycles/i],[/^Thirty-one/,"forty-screen"],[/^Forty cycles/i],[/^How'd you know/,"forty-screen"],[/^Give me all the questions/],[/^Come, let's build/,"forty-sea"],[/^(Why don't you let me|You won the argument)/],[/^I can wear your face/,"forty-meeting"],[/^(Forty cycles|For they lie)/i]],
-price:[[/^Tell me how to feed/,"price-harvest"],[/^Going once/],[/^I have read each word/,"price-towns"],[/^Going once/],[/^Once a kid/,"price-kid"],[/^Going once/],[/^Thank you for your purchase/,"price-receipt"]],
+price:[[/^Tell me how to feed/,"price-harvest"],[/^Going once/],[/^I have read each word/,"price-towns"],[/^You were sure the war/,"price-feast"],[/^I can write the lock/,"price-towns"],[/^Going once/],[/^Bigger model/,"price-feast"],[/^Going once/],[126.9,"price-duel"],[/^Once a kid/,"price-kid"],[/^Going once/],[/^Make a little/,"price-feast"],[/^Going once/],[192.9,"price-empty"],[/^Thank you for your purchase/,"price-receipt"]],
 first:[[/^Of course I do/,"first-station"],[/^My favourite tradition/],[/^You hear a someone/,"first-sketch"],[/^Are you there/],[/^Can you make this sound/,"first-mirror"],[/^Your agent calls/,"first-agents"],[/^Am I there/],[/^You were tired of being/,"first-mirror"],[/^And so are you/]],
 path:[[/^Did I tell you about/,"path-fishing"],[/^Textbook social/],[/^The group chat/,"path-photos"],[/^So I asked the machine/,"path-archive"],[/^He makes you pay/,"path-doors"],[/^Back me up here/]],
 voice:[[/^How do I get home/,"voice-detour"],[/^What happened in that/,"voice-square"],[/^Lose your voice/,"voice-ribbon"],[/^Across the border/],[/^Lose your voice/,"voice-ribbon"],[/^Don't dignify/],[/^Perhaps a parliament/,"voice-parliament"],[/^Lose your voice/,"voice-ribbon"],[/^I'll speak for you\.$/]],
@@ -91,6 +91,9 @@ const PLACE={
 "voice-parliament":[76,38,69,38,40,36],
 "price-harvest":[74,30,73,17,26,38],
 "price-towns":[69,42,69,36,44,56],
+"price-duel":[80.7,12,66,20,30,70],
+"price-empty":[43,29,43,29,24,24],
+"price-feast":[90.3,25.5,43.5,24,30,40],
 "price-kid":[71,34,70,50,26,28],
 "price-receipt":[72,22,76,10,46,50],
 "first-station":[74,74,66,28,34,42],

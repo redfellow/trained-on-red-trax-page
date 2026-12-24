@@ -687,6 +687,106 @@ legacy(d,m,p){
   side('dish-'+menu[mod(id,menu.length)],0,menu[mod(id,menu.length)]===4?.7:1.05,id+20);
  }
 },
+// Dinner is served. The lid goes up on "a feast", and what is under it is not food. Every time we come back fewer are left at the table
+'price-feast'(d,m,p){
+ const line=re=>m.lines.filter(l=>re.test(l.x)),feast=line(/^But a feast/)[0],up0=m.still?-9:feast?.w?.[2]??feast?.t??0,more=line(/^Bigger model/)[0]?.t??1e9,last=line(/^Make a little/).at(-1)?.t??1e9;
+ const t=m.still?0:m.t,beat=m.kick*m.pulse,since=t-up0;
+ // The guests: half of them leave on the beat when the slice gets bigger, the rest at the sacrifice. One stays
+ const rank=(i,side)=>i===1&&side>0?15:mod((i*2+(side>0?1:0))*7+(i*2+(side>0?1:0)>3?4:0),15);
+ const out=(i,side)=>{const r=rank(i,side);return r>14?1e9:r<8?more+.55+r*.441:last+.4+(r-8)*.441};
+ // The small lids go up one after another, all the way to the horizon
+ const opened=i=>m.still?1:ease((since-.75-i*.22)/.34);
+ for(let i=p.rows.length-1;i>=0;i--){
+  const r=p.rows[i],s=r.plate.w/193;
+  for(const side of [-1,1]){
+   const g=r[side<0?'guest-left':'guest-right'],gone=m.still?0:ease((t-out(i,side))/.42);if(gone>=1)continue;
+   const fright=since>0&&!m.still?exp(-max(0,since-.75-i*.22)*1.6)*opened(i):0,nod=m.still?0:.5+.5*sin(m.b*PI+i*1.3+side);
+   d.put(side<0?'guest-left':'guest-right',g.x+side*(150*gone+16*fright)*s,g.y+(70*gone*gone-3*nod-8*fright)*s,{w:g.w,lean:side*(.16*fright+.02*sin(m.clock*.9+i*2))+side*.5*gone,alpha:1-gone,behind:'R'});
+  }
+  d.put('plate',r.plate.x,r.plate.y,{w:r.plate.w});
+  const o=opened(i),h=r['small-horn'],turn=i%2?1:-1,say=m.still?.3:o*(mod(floor(m.b)+i,2)?.25:1)*(.35+.65*m.g)*exp(-mod(m.b,1)*2.4);
+  if(o>0)d.put('small-horn',turn<0?h.x:2*r.plate.x-h.x,h.y-3*say*s,{w:h.w*(.7+.3*o)*(1+.2*say),sx:-turn,turn:turn*(.10*say)+.02*sin(m.clock*31+i)*say,tint:[1+.3*say,1+.15*say,1+.1*say]});
+  const l=r['small-lid'],go=m.still?1:ease((since-.75-i*.22)/.6);
+  if(go<1)d.put('small-lid',l.x,l.y-(150*go+3*beat*(since<0?1:0))*s,{w:l.w*(1+.1*go),turn:.5*go*turn,alpha:1-ease((go-.45)/.55)});
+ }
+ // The great lid hangs from his hand: up with a jerk, a little too far, and then it sways to the beat
+ const lift=m.still?1:since<0?0:1+exp(-since*3.4)*-cos(since*7.2),k=max(0,lift),rattle=since<0&&!m.still?ease((t-up0+3.2)/2.8)*beat:0;
+ const A=p.arm,C=p.closed.arm,open=clamp(k),turn=mix(C.turn,A.turn,k)+(since>0&&!m.still?.022*sin(m.b*PI/2)+.02*beat:.012*rattle),size=mix(C.w,A.w,open)/A.w,L=[-353*size,70*size];
+ const knob=[A.x+L[0]*cos(turn)-L[1]*sin(turn),A.y+L[0]*sin(turn)+L[1]*cos(turn)];
+ if(k>.02){
+  const H=p.horn,born=m.still?1:ease(since/.22),v=m.still?.2:born*(.25+.75*m.g)*(mod(floor(m.b),2)?.55:1)*exp(-mod(m.b,1)*2.1),pop=m.still?0:exp(-since*4)*sin(min(PI,since*9));
+  d.put('horn',H.x+10*v,H.y+18*(1-born)-6*v,{w:H.w*(.82+.18*born+.08*v+.10*pop),turn:.03*sin(m.clock*.8)+.035*v*sin(m.clock*37)+look(m,H.x,H.y,PI,.1),tint:[1+.22*v,1+.12*v,1+.08*v]});
+ }
+ d.put('lid',knob[0],knob[1],{w:mix(p.closed.w,p.lid.w,open),turn:p.lid.turn*k+(since>0&&!m.still?.07*exp(-since*.9)*sin(since*6)+.03*sin(m.b*PI/2):.014*rattle*sin(m.clock*47))});
+ d.put('arm',A.x,A.y,{w:A.w*size,turn});
+},
+// No words here, only the fight. Two puppets shout and lunge in turns on the beat. Then a hand rises from the front row,
+// and it holds the strings of the man who holds the strings. When it lets go, everybody drops
+'price-duel'(d,m,p){
+ const FROM=126.9,RISE=135.98,END=142.45,t=m.still?139:m.t,b=m.still?0:m.b,limp=m.still?0:ease((t-END)/.45),down=m.still?1:ease((t-FROM-.2)/1.5),live=(1-limp)*down;
+ const buy=m.still?1:ease((t-RISE)/1.1),fast=t>RISE+1.8&&!m.still,span=fast?1:2,turn=floor(b/span),u=mod(b,span)/span*(fast?.62:1),who=mod(turn,2)?1:-1; // -1 the left one attacks
+ const hit=m.still?.8:(u<.14?ease(u/.14):exp(-(u-.14)*3.2))*live,flinch=m.still?.5:(u<.2?ease((u-.08)/.12):exp(-(u-.2)*2.6))*live,shout=m.still?1:clamp((u-.08)/.05)*exp(-max(0,u-.16)*2.9)*live;
+ // Whoever holds the strings moves a moment before the ones who hang from them
+ const pull=m.still?0:who*(mod(b,span)/span<.5?1:-1)*exp(-mod(b,span/2)*2.2)*live,sway=m.still?0:sin(m.clock*.9);
+ const spin=(x,y,a)=>[x*cos(a)-y*sin(a),x*sin(a)+y*cos(a)],tie=(name,at,x,y,w,a,flip=1)=>{const i=d.size(name),k=w/i.w,v=spin((at[0]-i.pivot[0])*k*flip,(at[1]-i.pivot[1])*k,a);return [x+v[0],y+v[1]]};
+ const line=(a,c,w=2.6,alpha=1)=>{const n=hypot(c[0]-a[0],c[1]-a[1])||1,x=(a[1]-c[1])/n*w/2,y=(c[0]-a[0])/n*w/2;d.effect('flat',[[a[0]-x,a[1]-y],[a[0]+x,a[1]+y],[c[0]-x,c[1]-y],[c[0]+x,c[1]+y]],{near:.62,alpha,more:[.86,.70,.47,1]})};
+ const M=p.man,H=p.hand,lift=buy*(1-limp),jerk=lift*(m.still?.5:pull)*.03,mx=M.x+6*sway+14*lift*pull,my=M.y+10*(1-down)*0+34*limp;
+ d.put('man',mx,my,{w:M.w,turn:jerk+.05*limp,behind:'R'});
+ const hx=H.x+10*sway+18*pull+(mx-M.x),hy=H.y-9*abs(pull)+(1-down)*-70+46*limp,ht=-.10*pull+.02*sway+.16*limp;
+ // The strings end on the cross in the order they hang in, since the hand is drawn mirrored
+ const cross=['right','innerRight','innerLeft','left'].map(k=>tie('hand',p.ties.hand[k],hx,hy,H.w,ht,-1));
+ for(const side of [-1,1]){
+  const mine=side===who,go=mine?hit:-.62*flinch,f=-side,X=x=>side<0?x:2*1023-x,B=p['puppet-body']; // f 1 faces right
+  const hop=m.still?0:(mine?44*sin(PI*clamp(u/.3)):8*flinch)*live,fall=limp*limp;
+  const x=X(B.x+(go>0?118:70)*go+10*fall),y=B.y-hop-560*(1-down)+72*fall,a=f*(.24*go+.95*fall+(m.still?0:.03*sin(m.clock*2.3+side)));
+  const part=(name,q,extra,o={})=>{const [dx,dy]=spin((q.x-B.x)*f,q.y-B.y,name==='puppet-legs'?0:a);d.put(name,x+dx,y+dy,{w:q.w*(o.k||1),sx:f,turn:(name==='puppet-legs'?0:a)+f*(q.turn+extra),behind:'R',tint:o.tint});return [x+dx,y+dy]};
+  part('puppet-legs',p['puppet-legs'],.10*go-.75*fall);part('puppet-body',B,0);
+  const say=mine?shout:0,arm=-.30*go+.05*sin(m.clock*3+side)*live+1.1*fall,A=part('puppet-arm',p['puppet-arm'],arm),horn=-.12*go+1.2*fall,N=part('puppet-horn',p['puppet-horn'],horn,{k:1+.16*say,tint:[1+.25*say,1+.2*say,1+.15*say]});
+  // What comes out of the horn: a poster's idea of noise
+  if(say>.03){
+   const aim=a+f*horn-f*.24,mouth=tie('puppet-horn',[300,120],N[0],N[1],p['puppet-horn'].w*(1+.16*say),a+f*(p['puppet-horn'].turn+horn),f);
+   for(let i=-2;i<=2;i++){const w=aim+i*.19,c=[cos(w)*f,sin(w)*f],near=16+10*(1-say),far=near+(i%2?95:150)*(.55+.45*say),q=[mouth[0]+c[0]*near,mouth[1]+c[1]*near],e=[mouth[0]+c[0]*far,mouth[1]+c[1]*far],s=5+9*say;
+    d.effect('flat',[[q[0]-c[1]*s,q[1]+c[0]*s],[e[0],e[1]],[q[0]+c[1]*s,q[1]-c[0]*s],[e[0],e[1]]],{near:.6,alpha:min(1,say*2.4),more:i%2?[.80,.07,.03,1]:[.95,.80,.55,1]})}
+  }
+  const o=1-ease((t-END)/.12)*(m.still?0:1);
+  if(o>0){
+   const back=tie('puppet-body',p.ties['puppet-body'].wrist,x,y,B.w,a,f),front=tie('puppet-arm',p.ties['puppet-arm'].wrist,A[0],A[1],p['puppet-arm'].w,a+f*(p['puppet-arm'].turn+arm),f),head=tie('puppet-horn',p.ties['puppet-horn'].bell,N[0],N[1],p['puppet-horn'].w,a+f*(p['puppet-horn'].turn+horn),f);
+   const [outer,inner]=side<0?[cross[0],cross[1]]:[cross[3],cross[2]];line(outer,back,2.4,o);line(inner,front,2.4,o);line(inner,head,2.4,o);
+  }
+ }
+ d.put('hand',hx,hy,{w:H.w,sx:-1,turn:ht});
+ if(buy<=0)return;
+ // The highest bidder, right in front of us
+ const Q=p.buyer,qx=965+12*sway,qy=1010+560*(1-buy)-10*abs(pull)*lift+(m.still?0:40*limp),qt=.07*pull*lift-.10*limp+.012*sway,w=385,taut=clamp((buy-.55)/.45)*(1-ease((t-END)/.12)*(m.still?0:1));
+ if(taut>0){
+  const T=p.ties.buyer,ends=[[T.left,tie('hand',p.ties.hand.wrist,hx,hy,H.w,ht,-1)],[T.middle,[mx-10,my-250]],[T.right,tie('man',p.ties.man.rightWrist,mx,my,M.w,jerk)]];
+  for(const [at,to] of ends){const from=tie('buyer',at,qx,qy,w,qt);line(from,[mix(from[0],to[0],taut),mix(from[1],to[1],taut)],3.4)}
+ }
+ d.put('buyer',qx,qy,{w,turn:qt});
+},
+// Nobody is left. The horns go on across the dirty plates, louder and louder, until the cloth is pulled away. Under it lies the bill
+'price-empty'(d,m,p){
+ const FROM=192.9,PULL=205.95,t=m.still?FROM:m.t,rage=m.still?.5:ease((t-195.6)/.8),n=20,C=p.cloth,size=d.size('cloth');
+ // The corner nearest to us goes first and drags the rest after it
+ const gone=v=>m.still?0:ease((t-PULL-(1-v)*.42)/.62),drag=v=>{const g=gone(v);return [1050*g*g+60*g,430*g*g-46*sin(PI*g)]};
+ const left=C.x-size.pivot[0],top=C.y-size.pivot[1];
+ if(gone(0)<1)for(let i=0;i<n;i++){
+  const v0=i/n,v1=(i+1)/n,[ax,ay]=drag(v0),[bx,by]=drag(v1),r=v=>rage*m.kick*2.2*sin(v*23+m.clock*9)*(v<.62?v:0);
+  d.quad('cloth',[[left+ax,top+v0*size.h+ay+r(v0)],[left+size.w+ax,top+v0*size.h+ay-r(v0)],[left+bx,top+v1*size.h+by+r(v1)],[left+size.w+bx,top+v1*size.h+by-r(v1)]],{flat:true,frame:[0,v0,1,v1]});
+ }
+ for(let i=p.rows.length-1;i>=0;i--){
+  const r=p.rows[i],s=r.plate.w/263,v=clamp((r.plate.y-top)/size.h),g=gone(v),[dx,dy]=drag(v);if(g>=1)continue;
+  const loose=g*(1.6+rnd(i*3)),up=90*sin(PI*g)*s;
+  const jump=m.still?0:rage*m.kick*m.pulse*(4+9*rnd(i+floor(m.b)*3))*s;
+  d.put('plate',r.plate.x+dx,r.plate.y+dy-jump-up,{w:r.plate.w,turn:.03*rage*sin(m.clock*27+i*2)*m.kick+loose});
+  // Before the music comes back only one of them mumbles now and then. After that they never let each other finish
+  for(const side of [-1,1]){
+   const q=r[side<0?'horn-left':'horn-right'],k=i*2+(side>0?1:0),half=floor(m.b*2),mumble=m.still?0:(rnd(floor(m.b/2)*5.3+k)<.16?.45*exp(-mod(m.b*2,1)*2):0),turnOf=mod(floor(m.b)+i,2)===(side>0?1:0);
+   const say=m.still?.3:mix(mumble,(turnOf?1:.38*(rnd(half+k*7)<.5?1:0))*exp(-mod(m.b*(turnOf?1:2),1)*2),rage)*(1-g),lean=side*-1*(.10*say+.05*rage);
+   d.put(side<0?'horn-left':'horn-right',q.x+dx+side*30*g*s,q.y+dy-up*1.3,{w:q.w*(1+.13*say),turn:lean+.03*say*sin(m.clock*39+k)+side*loose*1.2,tint:[1+.3*say,1+.18*say,1+.12*say]});
+  }
+ }
+},
 // The contract: the print keeps rolling off the desk, a pull on every beat
 'price-receipt'(d,m,p){
  const {left,right}=p.place[0]||p.place,n=left.length;

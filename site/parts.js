@@ -228,6 +228,8 @@ const NEAR={
  'forty-wheel':{car:[.06,.32,10,300]},'forty-screen':{reflection:.45,hand:.82},'forty-meeting':{head:[.16,.5,24,97],hand:.8},
  'forty-uplifting':{'crowd-far':.5,'crowd-mid':.68,suit:.78,'crowd-near':.92},'forty-sea':{stone:[.36,.8,56,534]},
  price:{horn:[.18,.46,90,400],gavel:.78},'price-towns':{horn:.4},'price-harvest':{dish:[.2,.92,20,560]},
+ 'price-duel':{man:.34,hand:.6,puppet:.55,buyer:.95},'price-empty':{cloth:.3,horn:[.2,.8,22,252],plate:[.2,.7,23,263]},
+ 'price-feast':{guest:[.2,.55,28,158],'small-horn':[.2,.6,16,87],'small-lid':[.2,.6,27,150],horn:.84,lid:.88,arm:.9},
  first:{receiver:.85,cord:.9},'first-sketch':{arm:.88},'first-station':{man:[.2,.42,15,120],train:[.1,.95,20,2600]},'first-mirror':{mirror:.24},'first-agents':{chair:.32},
  path:{stack:.17},'path-archive':{sheet:[.3,.84,90,560]},'path-photos':{photo:[.42,.68,240,420],thread:.4},'path-fishing':{boat:.52,rod:.45},'path-doors':{door:.24,arm:.45,grip:.45},
  voice:{head:.8},'voice-parliament':{member:[.1,.42,14,90]},'voice-detour':{walk:[.32,.55,10,42],back:[.32,.55,10,42]},'voice-square':{sweeper:.52,broom:.6},'voice-ribbon':{woman:.64},
@@ -350,7 +352,7 @@ function effect(kind,c,o={}){
 }
 // Come s times closer: what is at x, y in the painting is then seen at X, Y
 function closer(s,x,y,X=x,Y=y){view=[s,X-x*s,Y-y*s];gl.uniform3fv(loc.view,view)}
-const api={quad,put,effect,closer,size:name=>names[now]?.[name]||{w:1,h:1},W,H};
+const api={quad,put,effect,closer,size:name=>names[now]?.[name]||{w:1,h:1,pivot:[0,0]},W,H};
 function compose(tex,pic,state,scale=1){
  own=tex.parts;now=pic;names[pic]=tex.info.sprites||tex.info;
  size(scale);

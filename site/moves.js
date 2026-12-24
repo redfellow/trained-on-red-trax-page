@@ -28,6 +28,22 @@ function look(m,x,y,a,most){
 }
 // A straight line between two points, from the piece called thread
 const string=(d,a,b,w,o)=>{const n=hypot(b[0]-a[0],b[1]-a[1])||1,x=(a[1]-b[1])/n*w/2,y=(b[0]-a[0])/n*w/2;d.quad('thread',[[a[0]-x,a[1]-y],[b[0]-x,b[1]-y],[a[0]+x,a[1]+y],[b[0]+x,b[1]+y]],{flat:true,...o})};
+// The stones of the square as real ground, seen from above: metres to the right and away from us, and where that is in the painting.
+// The ring round the lamp gives the slope, the man's height the size
+const PAVING=(()=>{const cx=900,top=-157,f=860,C=2723,on=(x,y)=>{const z=C/(y-top);return [(x-cx)*z/f,z]},at=([x,z])=>[cx+x*f/z,top+C/z];
+ // Steps along a curve through these points of the painting, left and right in turn, all equally long
+ const walk=(points,step=.66)=>{
+  const g=points.map(q=>on(...q)),way=[];
+  for(let i=0;i<g.length-1;i++)for(let k=0;k<24;k++){const [a,b,c,e]=[g[max(0,i-1)],g[i],g[i+1],g[min(g.length-1,i+2)]],u=k/24;way.push([0,1].map(j=>.5*(2*b[j]+(c[j]-a[j])*u+(2*a[j]-5*b[j]+4*c[j]-e[j])*u*u+(3*b[j]-a[j]-3*c[j]+e[j])*u*u*u)))}
+  way.push(g.at(-1));const steps=[];let due=0;
+  for(let i=way.length-1;i>0;i--){const [a,b]=[way[i-1],way[i]],l=hypot(b[0]-a[0],b[1]-a[1])||1e-6;while(due<=l){const q=due/l;steps.unshift([mix(b[0],a[0],q),mix(b[1],a[1],q),(b[0]-a[0])/l,(b[1]-a[1])/l]);due+=step}due-=l}
+  return steps;
+ };
+ // One sole, 30 cm long, toes along dx, dz
+ const sole=([x,z,dx,dz],side,size=1,turn=0)=>{const c=cos(turn),n=sin(turn),ux=dx*c-dz*n,uz=dx*n+dz*c,X=x+dz*side*.13,Z=z-dx*side*.13,L=.20*size,W=.074*size;return [[-W,L],[W,L],[-W,-L],[W,-L]].map(([r,l])=>at([X+uz*r+ux*l,Z-ux*r+uz*l]))};
+ return {walk,sole,at};
+})();
+const WALKED=PAVING.walk([[1322,118],[1352,235],[1338,350],[1290,455],[1204,552]]);
 // The see-through solid that drops onto a chequered board: a cube with a low pyramid on every side, every other face lit
 const GLENZ=(()=>{const f=[];for(let a=0;a<3;a++)for(const s of [-1,1]){const b=(a+1)%3,c=(a+2)%3,v=(x,y)=>{const p=[0,0,0];p[a]=s;p[b]=x;p[c]=y;return p},top=[0,0,0];top[a]=s*1.62;const q=[v(-1,-1),v(1,-1),v(1,1),v(-1,1)];q.forEach((e,i)=>f.push([top,e,q[(i+1)%4],i%2]))}return f})();
 function glenz(d,m,s,much,stay=8.4){
@@ -521,32 +537,34 @@ voice(d,m,p){
 },
 // Somebody walked here. He sweeps the footprints away, and they do not come back
 'voice-square'(d,m,p){
- const n=p.path.length,line=re=>m.lines.find(l=>re.test(l.x)),start=(line(/^What happened in that/)?.t??0)-.4,no=line(/^No incident/)?.t??1e9,ask=line(/^Shall I delete/),wipe=ask?.w?.[2]??1e9;
+ const n=WALKED.length,line=re=>m.lines.find(l=>re.test(l.x)),start=(line(/^What happened in that/)?.t??0)-.4,no=line(/^No incident/)?.t??1e9,ask=line(/^Shall I delete/),wipe=ask?.w?.[2]??1e9;
  // One walk, up to his broom by "No incident". Then he sweeps it away, a few steps at a time, and the last heel goes on "delete"
  const swept=k=>k?mix(no+1,wipe-1.6,floor((n-1-k)/3)/4)+.13*((n-1-k)%3):wipe;
  // One stroke for every few steps: reach out, then pull. Before and after he only leans on the broom
  const first=no+1,every=max(.5,(wipe-1.6-first)/4),run=m.t<first+every*4.6?(m.t-first)/every:(m.t-wipe+.25)/1.1,busy=!m.still&&(m.t>first-.4&&m.t<first+every*4.6||m.t>wipe-.25&&m.t<wipe+.85);
  const u=mod(run,1),stroke=busy&&run>=0?(u<.3?-ease(u/.3):-1+1.5*ease((u-.3)/.35)-.5*ease((u-.65)/.35)):0,B=p.broom,S=p.sweeper;
+ const bristles=[1164-60*stroke,543+8*stroke];
+ // The prints lie on the stones, so they come first and he stands in front of them. The lamp is what shows them
+ const print=(q,k,alpha,o={})=>{
+  const c=PAVING.sole(q,k%2?1:-1,o.size,o.turn),[x,y]=[(c[0][0]+c[3][0])/2,(c[0][1]+c[3][1])/2],lit=.42+.58*exp(-hypot(x-1430,(y-330)*1.3)/330);
+  d.quad(k%2?'print-right':'print-left',c.map(([a,b])=>[a+(o.dx||0),b+(o.dy||0)]),{alpha:alpha*(.5+.42*lit),behind:"R",tint:[lit*1.05,lit*.74,lit*.46]});
+ };
+ // The same feet follow the pointer over the stones
+ if(m.mouse[2]>.05){
+  const steps=PAVING.walk([[1345,400],[max(560,m.mouse[0]),max(300,min(985,m.mouse[1]))]]),many=steps.length;
+  steps.forEach((q,k)=>{const fresh=mod(m.b*2-k,many+3)/(many+3);print(q,k,m.mouse[2]*(1-fresh*.75))});
+ }
+ WALKED.forEach((q,k)=>{
+  const age=m.still?9:(m.t-mix(start,no-.3,k/(n-1)))*2.4,gone=m.still?0:ease((m.t-swept(k))/.6);
+  if(age<0||gone>=1)return;
+  const [x]=PAVING.at(q);
+  print(q,k,(1-gone)*ease(age*8),{size:1+.25*exp(-age*6),turn:gone*.6*(k%2?1:-1),dx:(bristles[0]-x)*gone*.18+gone*14*sin(k*4),dy:gone*8});
+ });
  if(S){
   const lean=(m.still?0:.008*sin(m.clock*.9))-.028*stroke,spot=[B.x-S.x,B.y-S.y],turn=lean+.13*stroke;
   d.put('shadow',p.shadow.x,p.shadow.y,{w:p.shadow.w,turn:lean*.6,behind:'R'});
   d.put('sweeper',S.x,S.y,{w:S.w,turn:lean,behind:'R'});
   d.put('broom',S.x+spot[0]*cos(lean)-spot[1]*sin(lean),S.y+spot[0]*sin(lean)+spot[1]*cos(lean),{w:B.w,turn,behind:'R'});
- }
- const bristles=[1164-60*stroke,543+8*stroke];
- p.path.forEach(([x,y,w,a],k)=>{
-  const age=m.still?9:(m.t-mix(start,no-.3,k/(n-1)))*2.4,gone=m.still?0:ease((m.t-swept(k))/.6);
-  if(age<0||gone>=1)return;
-  const press=1+.55*exp(-age*6);
-  d.put(k%2?'print-right':'print-left',mix(x,bristles[0],gone*.18)+gone*14*sin(k*4),y+gone*8,{w:w*1.35*press,turn:a+PI+gone*.6*(k%2?1:-1),alpha:(1-gone)*ease(age*8)*.92,behind:'R',tint:[1,.9,.74]});
- });
- // The same feet follow the pointer over the stones
- if(m.mouse[2]>.05){
-  const [x0,y0]=p.path[7],x1=max(620,m.mouse[0]),y1=max(330,m.mouse[1]),len=hypot(x1-x0,y1-y0),many=min(12,floor(len/44)),a=Math.atan2(y1-y0,x1-x0);
-  for(let k=1;k<=many;k++){
-   const q=k/many,s=k%2?1:-1,w=mix(16,27,clamp((mix(y0,y1,q)-330)/600)),fresh=mod(m.b*2-k,many+3)/(many+3);
-   d.put(k%2?'print-right':'print-left',mix(x0,x1,q)-sin(a)*s*w*.7,mix(y0,y1,q)+cos(a)*s*w*.7,{w,turn:a+PI/2,alpha:m.mouse[2]*.75*(1-fresh*.75),behind:'R',tint:[1,.9,.74]});
-  }
  }
 },
 // Every line pulls a ribbon of voice out of her mouth and into the horn, and leaves a little less of her

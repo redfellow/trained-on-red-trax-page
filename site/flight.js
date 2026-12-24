@@ -206,20 +206,33 @@ function build(){ // one desk, about 1.5 wide. x to the right, y up, z away from
 	return new Float32Array(v);
 }
 
-return function(canvas,{file,lines,art}){
-	const gl=canvas.getContext("webgl2",{antialias:false,alpha:false,powerPreference:"high-performance"});
+const PROGRAMS=[[DESK_V,DESK_F],[DOT_V,DOT_F],[BALL_V,BALL_F],[LINE_V,LINE_F],[HEAD_V,HEAD_F],[FULL_V,BLUR_F],[FULL_V,LAST_F]];
+const context=canvas=>canvas.getContext("webgl2",{antialias:false,alpha:false,powerPreference:"high-performance"});
+// The programs are compiled side by side, and nobody waits for them here: begun(canvas) says when they are done.
+// So a flight can be made ready behind a painting without a stutter
+function begin(canvas){
+	const gl=context(canvas);if(!gl)return null;
+	const list=PROGRAMS.map(([vs,fs])=>{
+		const p=gl.createProgram();
+		for(const [k,s] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const o=gl.createShader(k);gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(p,o);p["s"+k]=o}
+		return p;
+	});
+	for(const p of list)gl.linkProgram(p);
+	const side=gl.getExtension("KHR_parallel_shader_compile");
+	return canvas.begun={list,done:()=>!side||gl.isContextLost()||list.every(p=>gl.getProgramParameter(p,side.COMPLETION_STATUS_KHR))};
+}
+
+function flight(canvas,{file,lines,art,gently=false}){ // gently: a painting is showing meanwhile, so the pictures come one at a time
+	const gl=context(canvas);
 	if(!gl)return null;
 	const S=window.SCORE?.[file],reduce=matchMedia("(prefers-reduced-motion: reduce)"),phone=matchMedia("(pointer:coarse)").matches;
 	const hdr=!!gl.getExtension("EXT_color_buffer_float")||!!gl.getExtension("EXT_color_buffer_half_float");
-	function program(vs,fs){
-		const p=gl.createProgram();
-		for(const [k,s] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const o=gl.createShader(k);gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(p,o);p["s"+k]=o}
-		gl.linkProgram(p);
+	function program(p){
 		if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error("flight: "+(gl.getProgramInfoLog(p)||"")+Object.keys(p).filter(k=>k[0]==="s").map(k=>gl.getShaderInfoLog(p[k])).join("\n"));
 		const at={};for(let i=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS)-1;i>=0;i--){const n=gl.getActiveUniform(p,i).name;at[n.replace("[0]","")]=gl.getUniformLocation(p,n)}
 		return {p,at};
 	}
-	const desk=program(DESK_V,DESK_F),dot=program(DOT_V,DOT_F),ball=program(BALL_V,BALL_F),line=program(LINE_V,LINE_F),head=program(HEAD_V,HEAD_F),blur=program(FULL_V,BLUR_F),last=program(FULL_V,LAST_F);
+	const [desk,dot,ball,line,head,blur,last]=(canvas.begun||begin(canvas)).list.map(program);
 	const buffer=(data,use=gl.STATIC_DRAW)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,use);return b};
 	const vao=f=>{const a=gl.createVertexArray();gl.bindVertexArray(a);f();gl.bindVertexArray(null);return a};
 	const attr=(i,n,stride,off,div=0)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,stride*4,off*4);if(div)gl.vertexAttribDivisor(i,div)};
@@ -243,7 +256,7 @@ return function(canvas,{file,lines,art}){
 		for(let i=0;i<16&&!gone;i++){
 			g.setTransform(1,0,0,-1,0,size);g.drawImage(im,(i%4)*w,(i>>2)*h,w,h,0,0,size,size); // rows from the bottom up
 			gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,tex);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,k*16+i,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,c);
-			if(i%4===3)await new Promise(requestAnimationFrame);
+			if(gently||i%4===3)await new Promise(requestAnimationFrame);
 		}
 		if(!gone){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,tex);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);arrived++}
 	})).catch(e=>console.warn("The screens of the flight did not load:",e));
@@ -423,8 +436,13 @@ return function(canvas,{file,lines,art}){
 		aim(x,y){aim.x=clamp(x*2-1,-1,1);aim.y=clamp(1-y*2,-1,1);moved=performance.now()}, // 0 to 1 over the picture
 		fast(on){fast=on;if(on)moved=performance.now()},
 		words(on,box){veil.on+=((on?1:0)-veil.on)*.12;if(box)veil.at=box},
+		ready:()=>arrived===art.length,
+		lost:()=>gl.isContextLost(),
+		show(){shownIn=1}, // at once, without rising from black
+		rest(){drop(scene);mid.forEach(drop);scene=null;mid=[];W=H=0;canvas.width=canvas.height=1}, // out of sight for now: only the screens' pictures stay
 		state:()=>({frames,scale,W,H,woken:woken.size,world:{...world}}),
 		stop(){gone=true;gl.getExtension("WEBGL_lose_context")?.loseContext()}
 	};
-};
+}
+return Object.assign(flight,{begin});
 })();

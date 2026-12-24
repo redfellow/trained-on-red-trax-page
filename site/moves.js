@@ -141,7 +141,7 @@ function titles(d,m,ALL){
  for(const [t,text] of CARDS){const s=m.t-t,a=ease(s/.6)*(1-ease((s-4.05)/.55));if(a>.01)d.effect('card',[[689,215],[1481,215],[689,467],[1481,467]],{card:text,near:.98,alpha:Math.round(a*8)/8})}
  if(bang>0)d.effect('blast',ALL,{near:-1,now:[0,0,0,(1-out)*exp(-bang*.7)*min(1,bang*8)],more:[1100,412,20+1500*ease(bang/2.6)**1.2,0]});
 }
-const GREETS='RED TRAX SENDS GREETINGS TO ... XETEK ... JERE ... DTSES ... EVERYONE AT ASSEMBLY 2011 ... AND THE BOYS UNDER THE BLANKET';
+const GREETS='RED TRAX SENDS GREETINGS TO: XETEK... DTSES... JLEMMETTI... #HMP... FUTURE CREW... FAIRLIGHT... THE BOYS UNDER THE BLANKET';
 // Steam that keeps rising: the painted wisp climbs, widens and thins out, and the next one is already under it
 function boil(d,m,p,c,behind,much){
  const o={behind};if(m.still)return d.put('steam',p.x,p.y,{w:p.w,...o});

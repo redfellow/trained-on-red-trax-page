@@ -144,8 +144,8 @@ ol{list-style:none;margin:0;padding:0}
 footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:28px;color:var(--soft);font-size:13px}
 .version{margin-left:auto}
 </style>
-<link rel="stylesheet" href="scenes.css?v=1.0.15">
-<link rel="stylesheet" href="page.css?v=1.0.15">
+<link rel="stylesheet" href="scenes.css?v=1.0.16">
+<link rel="stylesheet" href="page.css?v=1.0.16">
 </head>
 <body>
 <main>
@@ -190,14 +190,14 @@ footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:28px;color:var(--soft
 <p>I see it everywhere, and I catch myself taking the same shortcuts. It’s all too easy.</p></div>
 <div><p>So, in keeping with the theme, I let an AI sing my lyrics out loud to the tune of music I wrote in the early 2000s.</p>
 <p class="by">- Red Trax</p></div></div></section>
-<footer><span class="tip">Space plays and pauses, left and right arrows skip 10 seconds.</span><span class="count">700M tokens</span><span class="version">Version 1.0.15</span></footer>
+<footer><span class="tip">Space plays and pauses, left and right arrows skip 10 seconds.</span><span class="count">700M tokens</span><span class="version">Version 1.0.16</span></footer>
 </main>
 <audio id="a" preload="metadata"></audio>
-<script src="lyrics.js?v=1.0.15"></script>
-<script src="score.js?v=1.0.15"></script><script src="pieces.js?v=1.0.15"></script>
-<script src="moves.js?v=1.0.15"></script>
-<script src="parts.js?v=1.0.15"></script>
-<script src="stage.js?v=1.0.15"></script><script src="effects.js?v=1.0.15"></script><script src="scenes.js?v=1.0.15"></script>
+<script src="lyrics.js?v=1.0.16"></script>
+<script src="score.js?v=1.0.16"></script><script src="pieces.js?v=1.0.16"></script>
+<script src="moves.js?v=1.0.16"></script>
+<script src="parts.js?v=1.0.16"></script>
+<script src="stage.js?v=1.0.16"></script><script src="effects.js?v=1.0.16"></script><script src="scenes.js?v=1.0.16"></script>
 <script>
 {
 const T=[
@@ -636,6 +636,7 @@ function setLyrics(){
 	shown=-1;W.classList.add("gone");W.replaceChildren();
 	sheet.replaceChildren(...L.map((l,i)=>para(l,i&&st[i]-end[i-1]>2.5?"gap":"")));sheet.scrollTop=0;held=0;
 	look?.song();
+	endRide();if(ride)ride=null;tired=-1;
 	if(flying&&!flies())fly(false);else if(flying&&flight){fly(false);fly(true)}
 	flyButton();
 }
@@ -875,30 +876,87 @@ $("full").onclick=()=>full(!isFull());
 // A song that can be flown through (flight.js). One steers its light; the song, the words and the controls stay as they are
 const FLIGHTS={"13.mp3":["flight-screens.jpg","flight-album.jpg"]},sky=$("flight");
 let flight=null,flying=false,came=0;
+// Moments when a painting opens into the flight by itself, in seconds: it starts to show, is all there, starts to go, is gone.
+// They lie between the demo effects of the paintings, which stay as they are
+const RIDES={"13.mp3":[[171.98,172.12,176.9,177.6],[210.4,211.7,228,229.2]]};
+let ride=null,tired=-1; // ride: the flight that waits behind the painting. tired: until when the painting stays, after "Back to the painting"
 const flies=()=>!!FLIGHTS[T[cur][1]]&&!!window.WebGL2RenderingContext;
 function flyButton(){$("fly").hidden=!flies();$("fly").querySelector("span").textContent=flying?"Back to the painting":"Fly through it"}
 async function fly(on){
 	if(on===flying||on&&!flies())return;
+	if(!on)tired=nextRide(pos())?.[3]??-1;
 	flying=on;stageBox.classList.toggle("flying",on);flyButton();clearTimeout(came);$("how").textContent="";
 	if(!on){flight?.stop();flight=null;sky.hidden=true;document.querySelector("#flight").replaceWith(sky);wake();return}
 	const file=T[cur][1];if(a.paused)play();full(true);
 	try{
-		if(!window.FLIGHT)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="flight.js";s.onload=ok;s.onerror=()=>no(new Error("flight.js did not load"));document.head.append(s)});
+		const waiting=ride?.flight?.ready()&&!ride.flight.lost()&&ride;
+		if(waiting){flight=waiting.flight;ride=null;waiting.c.style.opacity=cv.style.opacity="";stageBox.classList.remove("riding");flight.show();steerable();return}
+		endRide();
+		await flightCode();
 		if(!flying||T[cur][1]!==file)return;
-		const c=document.createElement("canvas");c.id="flight";c.setAttribute("aria-hidden","true");steer(c);document.querySelector("#flight").replaceWith(c);
+		const c=flightCanvas();
 		flight=window.FLIGHT(c,{file,lines:L,art:FLIGHTS[file]});
 		if(!flight)throw new Error("no WebGL2 here");
-		$("how").textContent=matchMedia("(hover:hover)").matches?"Steer the light. Hold to fly faster.":"Drag to steer the light. A second finger flies faster.";
-		came=setTimeout(()=>{$("how").textContent=""},6500);awake();
+		steerable();
 	}
 	catch(e){console.warn("The flight can't be shown here:",e);fly(false);$("fly").hidden=true}
 }
+function steerable(){
+	$("how").textContent=matchMedia("(hover:hover)").matches?"Steer the light. Hold to fly faster.":"Drag to steer the light. A second finger flies faster.";
+	came=setTimeout(()=>{$("how").textContent=""},6500);awake();
+}
+let code=null;
+const flightCode=()=>window.FLIGHT?null:code??=new Promise((ok,no)=>{const s=document.createElement("script");s.src="flight.js?v=1.0.16";s.onload=ok;s.onerror=()=>{code=null;no(new Error("flight.js did not load"))};document.head.append(s)});
+function flightCanvas(){const c=document.createElement("canvas");c.id="flight";c.setAttribute("aria-hidden","true");steer(c);document.querySelector("#flight").replaceWith(c);return c}
 $("fly").onclick=()=>fly(!flying);
+const nextRide=t=>RIDES[T[cur][1]]?.find(r=>t<r[3]);
+// How much of the flight shows over the painting, 0 to 1
+function unveil(c,v){
+	if(c.shown===v)return;c.shown=v;
+	c.style.opacity=v===1?"":v;stageBox.classList.toggle("riding",v>0&&!flying);cv.style.opacity=v?1-v:"";
+}
+function endRide(){if(!ride)return;const {c,flight:f}=ride;ride=null;if(!c)return;unveil(c,0);f?.stop();sky.hidden=true;c.replaceWith(sky)}
+// Made ready during the half minute before it is needed, behind the painting
+async function getReady(){
+	const mine=ride={c:null,flight:null,failed:false},file=T[cur][1],gone=()=>ride!==mine;
+	try{
+		await flightCode();if(gone())return;
+		const c=mine.c=flightCanvas();unveil(c,0);
+		const work=window.FLIGHT.begin(c);if(!work)throw new Error("no WebGL2 here");
+		while(!work.done()){await new Promise(ok=>setTimeout(ok,40));if(gone())return}
+		mine.flight=window.FLIGHT(c,{file,lines:L,art:FLIGHTS[file],gently:true});
+	}
+	catch(e){console.warn("The painting stays, the flight can't be shown here:",e);if(!gone()){endRide();ride={failed:true}}}
+}
+// True when the flight covers the painting, which then need not be drawn
+function riding(t,dt,ms){
+	const r=nextRide(t);
+	if(ride?.failed)return false;
+	if(!r||still.matches||net?.saveData||t<r[0]-30||t<tired||look?.tier()>1&&!ride?.on){if(ride&&(!r||still.matches))endRide();else if(ride?.on)rideOff();return false}
+	if(!ride){if(going()&&inView&&r[2]-t>2)getReady();return false}
+	const f=ride.flight;if(!f?.ready())return false;
+	if(f.lost()){endRide();ride={failed:true};return false}
+	if(!ride.warm){if(t<r[0]-.5&&going()){f.show();f.frame(r[1],0,false,0);ride.warm=true;f.rest()}else ride.warm=true;return false} // one picture nobody sees, so that the first one that counts is not late
+	const step=(a,b)=>{const u=Math.min(1,Math.max(0,(t-a)/(b-a)));return u*u*(3-2*u)};
+	if(t<r[0]){if(ride.on)rideOff();return false}
+	// Somebody came here with a seek, or the pictures were late: it rises softly all the same
+	if(!ride.on){ride.on=true;ride.rise=t>r[1]?0:1;f.show()}
+	ride.rise=Math.min(1,ride.rise+dt*2.5);
+	const v=Math.min(step(r[0],r[1]),1-step(r[2],r[3]),ride.rise);
+	unveil(ride.c,v);
+	if(v>0){flightWords(f);f.frame(t,going()?dt:0,going(),ms)}
+	return v===1&&t<r[2]-.5;
+}
+function rideOff(){ride.on=false;unveil(ride.c,0);ride.flight?.rest()}
+function flightWords(f){
+	const w=W.classList.contains("gone")?null:W.querySelector("p:last-child")?.getBoundingClientRect(),r=stageBox.getBoundingClientRect();
+	f.words(!!w,w&&[(w.left+w.width/2-r.left)/r.width,1-(w.top+w.height/2-r.top)/r.height,Math.max(.12,w.width/r.width*.62),Math.max(.09,w.height/r.height*1.1)]);
+}
 function steer(c){
-	const at=e=>{const r=c.getBoundingClientRect();flight?.aim((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},down=new Set();
+	const at=e=>{const r=c.getBoundingClientRect();(flight||ride?.flight)?.aim((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},down=new Set();
 	c.addEventListener("pointermove",e=>{if(e.pointerType==="mouse"||down.has(e.pointerId)&&[...down][0]===e.pointerId)at(e)});
-	c.addEventListener("pointerdown",e=>{if(e.button)return;down.add(e.pointerId);c.setPointerCapture(e.pointerId);if(down.size===1)at(e);flight?.fast(e.pointerType==="mouse"||down.size>1)});
-	for(const n of ["pointerup","pointercancel"])c.addEventListener(n,e=>{down.delete(e.pointerId);flight?.fast(down.size>1)});
+	c.addEventListener("pointerdown",e=>{if(e.button)return;down.add(e.pointerId);c.setPointerCapture(e.pointerId);if(down.size===1)at(e);(flight||ride?.flight)?.fast(e.pointerType==="mouse"||down.size>1)});
+	for(const n of ["pointerup","pointercancel"])c.addEventListener(n,e=>{down.delete(e.pointerId);(flight||ride?.flight)?.fast(down.size>1)});
 	c.addEventListener("contextmenu",e=>e.preventDefault());
 }
 // What the bars on the seek line mean: at once under the pointer or the focus, and with a tap
@@ -948,10 +1006,9 @@ function draw(now=0){
 	if(an&&!a.paused&&!twin.paused&&ctx.state==="running"){an.getByteFrequencyData(buf)}else{idle+=1.2*dt;for(let i=0;i<128;i++)buf[i]=still.matches?40:40+30*Math.sin(idle+i*.25)}
 	sing(pos());
 	if(flight){
-		const w=W.classList.contains("gone")?null:W.querySelector("p:last-child")?.getBoundingClientRect(),r=stageBox.getBoundingClientRect();
-		flight.words(!!w,w&&[(w.left+w.width/2-r.left)/r.width,1-(w.top+w.height/2-r.top)/r.height,Math.max(.12,w.width/r.width*.62),Math.max(.09,w.height/r.height*1.1)]);
-		flight.frame(pos(),going()?dt:0,going(),dt*1000);next();return;
+		flightWords(flight);flight.frame(pos(),going()?dt:0,going(),dt*1000);next();return;
 	}
+	if(!flying&&riding(pos(),dt,dt*1000)){next();return}
 	look?.frame(pos(),dt,shown,buf);
 	if(look?.bars===false){next();return}
 	dim+=((shown<0?1:.42)-dim)*(1-Math.pow(.92,dt*60));g.globalAlpha=dim; // bars step back behind the words

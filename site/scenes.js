@@ -234,6 +234,7 @@ const api={
 	},
 	paint:score,
 	ready:()=>!(stage&&LIVE.has(song))||!screen.dataset.pic||stage.quality().pic===screen.dataset.pic, // the right painting is on
+	tier:()=>stage?stage.quality().tier:9, // 0 is a computer that keeps up with everything; without WebGL there is no stage
 	returned(t){if(song==="legacy"&&get("ending",false)&&t>5&&(P.len()||1e9)-t>8)ask(t)},
 };
 return api;

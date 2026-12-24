@@ -205,6 +205,8 @@ header{--slim:52px;--art:28;height:68px;padding:0 16px;gap:11px}
 #flight{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;z-index:1}
 #flight[hidden],#fly[hidden]{display:none}
 .idle #flight{cursor:none}
+/* It also comes over a painting by itself for a moment (RIDES in index.html) */
+:not(.flying):not(.riding)>.screen>#flight{pointer-events:none}.riding #flight{touch-action:pan-y}.riding #viz{pointer-events:none}
 .flying #viz,.flying #scene{visibility:hidden}
 #fly{position:absolute;z-index:4;top:14px;right:calc(var(--pad) + 41px);height:44px;padding:0 18px 0 14px;border:0;border-radius:22px;background:#0b0706a6;color:var(--ink);font:400 16px var(--sans);display:flex;align-items:center;gap:9px;cursor:pointer;transition:opacity .4s}
 #fly:hover{background:#0b0706e6}

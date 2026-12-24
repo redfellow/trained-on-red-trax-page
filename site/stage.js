@@ -1320,6 +1320,7 @@ function render(r,t,bands,still,blend){
    const ours=r.lines.find(l=>/^OUR/.test(l.x))?.w.at(-1)??Infinity;
    deepAt=Math.max(deepAt,1-ease((t-10.4)/1.4),ease((t-16.2)/.8)*(1-ease((t-29.4)/.8)),ease((t-ours-.4)/.5)*(1-ease((t-ours-8)/.5)));
    if(t<11.8)intensity*=ease((t-10.4)/1.4);
+   const says=(r.lines.filter(l=>/^The man who owns/.test(l.x)).at(-1)?.t??Infinity)-11.7;deepAt=Math.max(deepAt,ease((t-says)/.3)*(1-ease((t-says-4.3)/.5)));
  }
  if(pic==='singularity-sun'&&!still)intensity*=1-ease((t-(r.lines.at(-1).w?.at(-1)??Infinity)-1.6)/.2);
  if(pic==='singularity-sun'&&!still&&t>r.lines.at(-2)?.w?.at(-1)+.5&&t<r.lines.at(-1).t)intensity*=.35; // the greetings are to be read

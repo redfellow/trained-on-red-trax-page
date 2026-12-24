@@ -67,6 +67,14 @@ function loader(d,m,ALL){
    d.effect('flat',[[x2-w*sin(a),y2+w*cos(a)],[x-w*sin(a),y+w*cos(a)],[x2+w*sin(a),y2-w*cos(a)],[x+w*sin(a),y+-w*cos(a)]],{near:.97,alpha:l,more:i%7===0?[1,.25,.12,1]:[.75,.98,1,1]})}
  }
 }
+// Unreal again: a snake of balls, and what its makers had to say about it
+function possible(d,m,ALL,from){
+ const s=m.t-from;if(m.still||s<0||s>4.9)return;
+ const much=ease(s/.3)*(1-ease((s-4.3)/.5)),beat=m.kick*m.pulse,n=64;
+ d.effect('flat',ALL,{near:.98,alpha:.95*much,more:[.004,.003,.005,1]});
+ for(let i=n-1;i>=0;i--){const q=s*2.1-i*.052+1,x=1085+330*sin(q*1.31)*cos(q*.23),y=372+215*sin(q*2.17+.6),r=27,k=i/n;d.effect('globe',[[x-r,y-r],[x+r,y-r],[x-r,y+r],[x+r,y+r]],{near:.98,alpha:much,now:[0,beat*(1-k),0,0],more:[1.15,.66*(1-k)**1.2+.07,.05,1]})}
+ ['@APPARENTLY','@THIS IS','@POSSIBLE'].forEach((w,i)=>{const on=s-.45-i*.93;if(on<0)return;const z=5.1*(1+.5*(1-ease(on/.16))),y=262+i*112;d.effect('card',[[1085-64*z,y-10*z],[1085+64*z,y-10*z],[1085-64*z,y+10*z],[1085+64*z,y+10*z]],{card:w,near:.98,alpha:much*ease(on/.12)})});
+}
 // Balls on strings of arithmetic, round the sun. They go from a ring to a coil to a crate and back, and jump on the kick
 function balls(d,m,S,s,much,front){
  const n=40,beat=m.kick*m.pulse,shape=mod(s/3.4,3),i0=floor(shape),k=ease((shape-i0-.55)/.45),A=m.clock*.9,B=.45+.25*sin(m.clock*.5);
@@ -794,7 +802,9 @@ singularity(d,m,p){
  const G=[[832,356],[1074,356],[832,592],[1078,590]],ALL=[[0,0],[d.W,0],[0,d.H],[d.W,d.H]],go=ease(fall/2.3),s=9.5**go,home=ease((m.t-next+5)/4.2);
  const X=mix(mix(953,1060,go),1160,home),Y=mix(mix(474,470,go),186,home);
  const well={near:.3,now:[m.clock,beat,m.b,max(0,fall+1)*1.15+.16*(floor(m.b)+ease((m.b-floor(m.b))/.45))],more:[X,Y,mix(112*s,620,ease((fall-1.5)/.8)),fall<0?0:ease((m.t-last-4)/9)]};
- if(fall>2.3)return d.effect('tunnel',ALL,well);
+ // Before the tunnel comes the hole it is reached by
+ const dive=ease((fall-2.6)/3.6),hole={near:.3,now:well.now,more:[X,Y,well.more[2],dive]},inside=ease((fall-5.6)/.8);
+ if(fall>2.3){if(inside<1)d.effect('worm',ALL,hole);if(inside>0)d.effect('tunnel',ALL,{...well,alpha:inside});return}
  if(fall>0){d.closer(s,953,474,X,Y);d.quad('back',ALL,{flat:true})}
  const whole=at(/^You gave me/)?.w.at(-1)??1e9,ours=at(/^OUR/)?.w.at(-1)??1e9; // the last words before the fire, and before the solid drops in
  const c=m.clock,L=p.lamp,lit=m.still?1:1+.30*m.kick*m.pulse;
@@ -808,7 +818,8 @@ singularity(d,m,p){
  if(burn>.01)d.put('head',p.head.x,p.head.y,{w:p.head.w,behind:'R'});
  if(!m.still&&m.t>ours+.4&&m.t<ours+8)glenz(d,m,m.t-ours-.5,ease((m.t-ours-.4)/.5),3.7);
  titles(d,m,ALL);loader(d,m,ALL);
- if(fall>-.9){d.effect('tunnel',G,{...well,behind:'G',alpha:ease((fall+.9)/.7)});if(fall>1.9)d.effect('tunnel',ALL,{...well,alpha:ease((fall-1.9)/.4)})}
+ possible(d,m,ALL,wait-11.7);
+ if(fall>-.9){d.effect('worm',G,{...hole,behind:'G',alpha:ease((fall+.9)/.7)});if(fall>1.9)d.effect('worm',ALL,{...hole,alpha:ease((fall-1.9)/.4)})}
 },
 // The hall has opened into space. The sun swells with the kick between the two halves of its rings
 'singularity-sun'(d,m,p){

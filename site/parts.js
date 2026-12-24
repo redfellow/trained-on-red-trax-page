@@ -139,6 +139,23 @@ vec4 globe(vec2 uv){
  vec3 n=vec3(q,sqrt(1.-l));float d=max(0.,dot(n,normalize(vec3(-.45,-.6,.65)))),s=pow(d,22.);
  return vec4((more.rgb*(.10+.95*d)+vec3(1.)*s*.9)*(.8+.3*now.y),1.)*(1.-smoothstep(.88,1.,l));
 }
+// Unreal, Future Crew, Assembly 1992: a grid that sinks into a hole. more.w takes the camera from the rim to straight above and down into it
+vec4 worm(vec2 px){
+ vec2 p=(px-more.xy)/more.z;float unit=1./(more.z*size.x/1536.),k=more.w,A=.36;
+ float tilt=mix(.50,1.5707,smoothstep(0.,.75,k)),away=mix(3.7,1.15,smoothstep(.1,1.,k));
+ vec3 C=vec3(0.,sin(tilt),-cos(tilt))*away,F=normalize(vec3(0.,-.32*(1.-k),0.)-C),R=vec3(1.,0.,0.),U=cross(F,R),d=normalize(F*1.05+R*p.x-U*p.y);
+ if(d.y>-.02)return vec4(.004,.004,.006,1.);
+ float t=C.y/-d.y,gap=0.,r=1.;vec3 q;
+ for(int i=0;i<26;i++){q=C+d*t;r=max(length(q.xz),.03);gap=q.y+A/r;t+=max(gap,0.)*.8/(-d.y+A/(r*r)*.75);}
+ float slope=A/(r*r),turn=atan(q.z,q.x)/6.28318+now.x*.035+.10/(r+.25),u=log(r)*3.6+now.z*.5,foot=t*unit*1.3;
+ vec2 g=abs(fract(vec2(turn*28.,u))-.5),wide=vec2(6.28318*r/28.,r/3.6*sqrt(1.+slope*slope));
+ vec2 aa=max(foot/wide*vec2(1.,1.+.5/max(-d.y,.12)),.015),line=1.-smoothstep(vec2(.055),vec2(.055)+aa*1.5,.5-g),glow=exp(-(.5-g)*11.)*.42;
+ line*=min(vec2(1.),.10/aa+.25);
+ float l=max(max(line.x,line.y),max(glow.x,glow.y)),wave=exp(-pow((fract(u*.125-now.z*.0)-.5)*7.,2.));
+ vec3 c=mix(vec3(.13,.60,.80),vec3(.70,1.,1.),line.x*line.y);c=mix(c,vec3(1.,.16,.06),wave*(.35+.65*now.y));
+ float dark=exp(-max(0.,t-3.)*.16)*mix(1.,smoothstep(-7.,-.6,q.y),.85);
+ return vec4(c*l*dark*(1.2+.4*now.y),1.);
+}
 // The border of a computer that is reading a tape
 vec4 tape(vec2 px){float y=floor(px.y/7.),k=hash(vec2(floor(y/ (2.+floor(3.*hash(vec2(floor(now.x*7.),3.))))),floor(now.x*7.)));return vec4(k<.34?vec3(.03,.04,.10):k<.67?vec3(.42,.05,.03):vec3(.22,.50,.52),1.);}
 void main(){
@@ -157,6 +174,7 @@ void main(){
  if(kind==12)c=fire(uv);
  if(kind==13)c=globe(uv);
  if(kind==14)c=tape(px);
+ if(kind==15)c=worm(px);
  if(kind==11)c=texture(art,uv)*vec4(more.x>0.?more.rgb:vec3(1.),1.); // a card with words
  c*=(1.-min(1.,dot(texture(front,at).rgb,hide.rgb)))*tint.a;
  frag=c;deep=vec4(max(z,0.)*c.a,0.,0.,z<0.?0.:c.a);
@@ -274,9 +292,25 @@ function page(text){
  if(cards.size>60)for(const [k,old] of cards)if(k.startsWith('#')){gl.deleteTexture(old);cards.delete(k)}
  cards.set(text,t);return t;
 }
+function outline(text){
+ const word=text.slice(1),w=128,h=20,data=new Uint8Array(w*h*4),X=Math.floor((w-word.length*12)/2),fill=new Set();
+ [...word].forEach((l,i)=>{const f=FONT[l];if(f)for(let x=0;x<5;x++)for(let y=0;y<7;y++)if(parseInt(f.substr(x*2,2),16)>>y&1)for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]])fill.add((X+i*12+x*2+a)+','+(3+y*2+b))});
+ const put=(x,y,c,a)=>{if(x>=0&&y>=0&&x<w&&y<h)data.set([c*a/255,c*a/255,c*1.02*a/255>255?255:c*a/255,a],(y*w+x)*4)};
+ for(const k of fill){const [x,y]=k.split(',').map(Number);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(!fill.has((x+a)+','+(y+b)))put(x+a,y+b,255-((y+b)*5|0),255)}
+ for(const k of fill){const [x,y]=k.split(',').map(Number);put(x,y,0,96)}
+ return dots(text,data,w,h);
+}
+function dots(text,data,w,h){
+ const t=gl.createTexture();bind(5,t);const flip=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL),pre=gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flip);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,pre);
+ for(const k of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+ cards.set(text,t);return t;
+}
 function card(text){
  if(cards.has(text))return cards.get(text);
  if(text[0]==='#')return page(text);
+ // A word in outline, big enough to stand behind: "@" and the word
+ if(text[0]==='@')return outline(text);
  // Credits as they were drawn in 1993: fat pixels, chrome from sky to fire, a dark edge and a hard shadow
  const w=220,h=70,data=new Uint8Array(w*h*4),dot=(x,y,c,a=255)=>{if(x>=0&&y>=0&&x<w&&y<h)data.set([c[0]*a/255,c[1]*a/255,c[2]*a/255,a],(y*w+x)*4)};
  const sky=[[236,255,255],[214,250,250],[176,236,238],[136,214,218],[104,194,202],[74,160,174],[50,118,136],[150,26,14],[186,36,16],[216,56,20],[238,88,26],[250,126,40],[255,184,84],[255,232,170]],small=[[255,244,226],[250,226,196],[240,204,164],[226,178,132],[210,150,104],[190,122,80],[168,96,60]];
@@ -292,12 +326,9 @@ function card(text){
   for(const [x,v] of px)dot(X+x,y+v,(n===2?sky:small)[v]);
   y+=n===2?24:16;
  });
- const t=gl.createTexture();bind(5,t);const flip=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL),pre=gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flip);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,pre);
- for(const k of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
- cards.set(text,t);return t;
+ return dots(text,data,w,h);
 }
-const KINDS={plasma:1,mirror:2,tunnel:3,bars:4,scroller:5,lens:6,roto:7,rings:8,blast:9,flat:10,card:11,fire:12,globe:13,tape:14};
+const KINDS={plasma:1,mirror:2,tunnel:3,bars:4,scroller:5,lens:6,roto:7,rings:8,blast:9,flat:10,card:11,fire:12,globe:13,tape:14,worm:15};
 function effect(kind,c,o={}){
  const alpha=o.alpha??1;if(alpha<=.002)return;
  if(!demo){const q=link(old);demo={p:q,loc:spots(q,['a','b','frame','far','front','words','art','kind','z','tint','hide','now','more','size','view']),words:gl.createTexture(),text:null}}

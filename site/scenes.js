@@ -2,7 +2,7 @@
 // The player calls: song() for a new song, dress() for each line put on screen, frame() every animation frame.
 function SCENES(P){
 const {$,T,a,W,fmt,still}=P,screen=document.querySelector(".screen"),root=document.documentElement;
-const SONG={"01.mp3":"forty","08.mp3":"forty","02.mp3":"price","07.mp3":"price","04.mp3":"first","09.mp3":"path","10.mp3":"path","03.mp3":"voice","06.mp3":"voice","05.mp3":"legacy","11.mp3":"synaesthesia","12.mp3":"remember","13.mp3":"singularity"};
+const SONG={"01.mp3":"forty","08.mp3":"forty","02.mp3":"price","07.mp3":"price","04.mp3":"first","09.mp3":"path","10.mp3":"path","03.mp3":"voice","06.mp3":"voice","05.mp3":"legacy","11.mp3":"synaesthesia","12.mp3":"remember","13.mp3":"singularity","14.mp3":"numb"};
 // The B-sides have pictures of their own
 const PIC={"07.mp3":"price-alt","08.mp3":"forty-uplifting","06.mp3":"voice-alt"};
 const el=(tag,cls="",text="")=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
@@ -73,6 +73,7 @@ singularity:[[/^Did the written word/,"singularity-row"],[73.3,"singularity-tunn
 remember:[[/^Oh no/,"remember-bees"],[116.8]], // a number is a moment in the song, where no line is sung
 synaesthesia:[[/^Close your eyes/,"synaesthesia-wall"],[/^Take a frequency/,"synaesthesia-bench"],[117,"synaesthesia-wall"],[/^She was cutting/,"synaesthesia-kitchen"],[/^Would you like me to/,"synaesthesia-offer"],[/^Would you like to save/,"synaesthesia-kitchen"],[/^What would you like to call/,"synaesthesia-tin"]],
 };
+SHOTS.numb=[[/^Status report/,"numb-bridge"],[57.6,"numb-sauna"],[/^Fire something/,"numb-bridge"],[76,"numb-battle"],[/^There is no enemy/,"numb-bridge"],[112.4,"numb-sauna"],[128],[136,"numb-bridge"],[/^Enemy created/,"numb-enemy"],[/^Zero. Two/,"numb-battle"],[/^Full speed/],[198.4,"numb-benches"],[214,"numb-mug"],[229.6,"numb-battle"],[/^Status report/,"numb-enemy"],[258.3,"numb-battle"],[274,"numb-mug"],[290,"numb-benches"],[306]];
 // Songs without a main picture yet: until one of their pictures comes on, the words have the whole screen, over the bars
 const UNPAINTED=new Set();
 // Where the head is in each picture, and the light that breathes with the bass: x, y and x, y, width, height in percent
@@ -118,6 +119,13 @@ const PLACE={
 "singularity-face":[70.6,44,70.6,42,22,10],
 "singularity-tunnel":[79.5,33,68,47,34,50],
 "singularity-morning":[83,29,92,8,36,40],
+"numb":[48,47,63,18,30,40],
+"numb-bridge":[86,66,45,70,50,30],
+"numb-enemy":[86,66,70,28,20,20],
+"numb-sauna":[58,66,49,22,30,30],
+"numb-mug":[46,53,42,52,14,16],
+"numb-battle":[65,40,72,67,30,30],
+"numb-benches":[94,38,49,68,40,40],
 "remember":[77,45,74,44,40,46],
 "remember-bees":[71,33,95,40,26,50],
 };
@@ -125,7 +133,7 @@ const PLACE={
 // ---- The scene behind the words
 let fx=null;
 // The stage draws the paintings itself and moves them with the music (stage.js). Without it the still pictures and effects.js remain.
-const LIVE=new Set(["forty","price","voice","first","legacy","path","synaesthesia","remember","singularity"]);
+const LIVE=new Set(["forty","price","voice","first","legacy","path","synaesthesia","remember","singularity","numb"]);
 let stage=window.SCORE&&window.STAGE?.($("scene"),{base:"./",lost(){stage=null;build()}})||null;
 const lights=$("scene").querySelector("canvas");
 new ResizeObserver(()=>{fx?.resize();stage?.resize()}).observe($("scene"));

@@ -144,8 +144,8 @@ ol{list-style:none;margin:0;padding:0}
 footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:28px;color:var(--soft);font-size:13px}
 .version{margin-left:auto}
 </style>
-<link rel="stylesheet" href="scenes.css?v=1.0.18">
-<link rel="stylesheet" href="page.css?v=1.0.18">
+<link rel="stylesheet" href="scenes.css?v=1.0.19">
+<link rel="stylesheet" href="page.css?v=1.0.19">
 </head>
 <body>
 <main>
@@ -165,7 +165,7 @@ footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:28px;color:var(--soft
 </header>
 
 <section class="stage" aria-label="Player">
-<div class="screen"><div id="scene" aria-hidden="true"></div><canvas id="flight" aria-hidden="true" hidden></canvas><canvas id="viz" aria-hidden="true"></canvas><div id="at"></div><div id="kick" class="tag" aria-hidden="true"></div><div id="words" class="gone" role="group" aria-label="Lyrics"></div><div id="again" class="card" hidden></div><button id="sound" hidden><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.500 4l12.500 8-12.500 8z"/></svg></span>Play</button></div>
+<div class="screen"><div id="scene" aria-hidden="true"></div><canvas id="flight" aria-hidden="true" hidden></canvas><canvas id="viz" aria-hidden="true"></canvas><div id="brew" aria-hidden="true"><b><i></i></b><span></span></div><div id="at"></div><div id="kick" class="tag" aria-hidden="true"></div><div id="words" class="gone" role="group" aria-label="Lyrics"></div><div id="again" class="card" hidden></div><button id="sound" hidden><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.500 4l12.500 8-12.500 8z"/></svg></span>Play</button></div>
 <button id="full" aria-label="Fullscreen" aria-pressed="false" title="Fullscreen (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="out" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
 <div class="deck">
 <div class="keys"><button id="prev" class="skip" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h2.5v14H5zM20 5v14L9 12z"/></svg></button><button id="play" class="play" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><button id="next" class="skip" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.500 5H19v14h-2.500zM4 5v14l11-7z"/></svg></button></div>
@@ -189,14 +189,14 @@ footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:28px;color:var(--soft
 <p>I see it everywhere, and I catch myself taking the same shortcuts. It’s all too easy.</p></div>
 <div><p>So, in keeping with the theme, I let an AI sing my lyrics out loud to the tune of music I wrote in the early 2000s.</p>
 <p class="by">- Red Trax</p></div></div></section>
-<footer><span class="tip">Space plays and pauses, left and right arrows skip 10 seconds.</span><span class="version">Version 1.0.18</span></footer>
+<footer><span class="tip">Space plays and pauses, left and right arrows skip 10 seconds.</span><span class="version">Version 1.0.19</span></footer>
 </main>
 <audio id="a" preload="metadata"></audio>
-<script src="lyrics.js?v=1.0.18"></script>
-<script src="score.js?v=1.0.18"></script><script src="pieces.js?v=1.0.18"></script>
-<script src="moves.js?v=1.0.18"></script>
-<script src="parts.js?v=1.0.18"></script>
-<script src="stage.js?v=1.0.18"></script><script src="effects.js?v=1.0.18"></script><script src="scenes.js?v=1.0.18"></script>
+<script src="lyrics.js?v=1.0.19"></script>
+<script src="score.js?v=1.0.19"></script><script src="pieces.js?v=1.0.19"></script>
+<script src="moves.js?v=1.0.19"></script>
+<script src="parts.js?v=1.0.19"></script>
+<script src="stage.js?v=1.0.19"></script><script src="effects.js?v=1.0.19"></script><script src="scenes.js?v=1.0.19"></script>
 <script>
 {
 const T=[
@@ -209,7 +209,8 @@ const T=[
 ["Legacy Account","05.mp3",321.6],
 ["SLAYR","12.mp3",207.52],
 ["Synaesthesia","11.mp3",244.4],
-["Name a Price (Alternative Mix)","07.mp3",218.4,"B-side"],
+["Zero-Two Numb","14.mp3",314.4,"B-side"],
+["Name a Price (Alternative Mix)","07.mp3",218.4],
 ["Forty Cycles (2026 Uplifting Mix)","08.mp3",425.0],
 ["Lose Your Voice (Alternative Mix)","06.mp3",313.2]
 // Hidden for now: ,["Social Pathology (shorter)","10.mp3",324.0135]
@@ -231,7 +232,8 @@ const ABOUT={
 "10.mp3":"Original: Project eXitred, Red Light Green (Red Trax remix, 2002). That remix re-imagined as hard, acidic trance.",
 "11.mp3":"Original: Re-Vision, 2003, Evolution of Synaesthesia. Synthpop, remade as trance.",
 "12.mp3":"Original: Red Trax, 2015, So Long As You Remember. Melodic, slow dubstep, remade as complextro, brostep and gritty French electro.",
-"13.mp3":"Original: XETEK (Matti Keskinen) & Red Trax, 2011, The Face of Singularity. The music of a short film, remade as dark progressive trance."
+"13.mp3":"Original: XETEK (Matti Keskinen) & Red Trax, 2011, The Face of Singularity. The music of a short film, remade as dark progressive trance.",
+"14.mp3":"Original: Red Pulse (Red Trax & Impulse-G), 2004, Zero-Two Numb. Psytrance in two moods. It starts with three notes to every beat, which makes it roll and sway. Then the drums stop, the tempo climbs from 118 to 144 BPM, and it comes back with four notes to every beat, as straight, full-on trance. At the very end the drums drop out and the threes return alone."
 };
 // Where to hear each original. Tracks that share an original share the links; the site's name comes from the address
 const HEAR={};
@@ -257,7 +259,8 @@ for(const [text,...files] of [
 ["A charming man gathers a following with lies too blatant for anyone but sheep to believe. Doubt him, and he makes you pay for asking: the room goes quiet, and the door shuts behind you. So you ask a machine instead. It says you're absolutely right, thanks you for the question, and hands you something just as false, only nicer. He guards one story with his temper. The AI has a thousand, and never loses its patience. You'd think they were opposites, until he asks it to back him up. They're the same lies he always told. Now with sources.", "09.mp3", "10.mp3"],
 ["There was a blue he heard only when she called him by his name. Now she's gone, he asks a machine to find it.\n\n\"Closer to the ocean? Closer to the sky?\"\n\nNeither.\n\n\"Again. A little darker. A little deeper. A little less like you.\"\n\nThen he remembers. She was cutting back the roses and getting half the verses wrong. The kettle was boiling. She called his name.\n\n\"A little more like you.\"\n\n\"Would you like to save this colour?\"\n\nYes.\n\n\"What would you like to call it?\"\n\nTwice it asks him to give it a name. Twice he lets it wait.", "11.mp3"],
 ["My So Long As You Remember came out in 2015. It was slow and melodic. We've taken care of that.\n\nThe brostep alone ought to tell you roughly when we thought the future was going to happen.\n\n\"Do you remember what the future used to sound like?\"\n\n\"Like this.\"\n\nFunny how well we remember it, considering it never came.", "12.mp3"],
-["In 2011, XETEK and I made a short film on the spot at Assembly. It opened with a line from Ray Kurzweil: \"By the 2030s, the nonbiological portion of our intelligence will predominate.\"\n\nFifteen years later, the AI has read that line too. It says we got stuck on \"predominate\" and missed the word \"our\".\n\nWe wrote the books, the lies, the jokes and the comment sections. Then we handed over the lot, and now we worry about what it will do with them.\n\n\"What did you expect?\"", "13.mp3"]
+["In 2011, XETEK and I made a short film on the spot at Assembly. It opened with a line from Ray Kurzweil: \"By the 2030s, the nonbiological portion of our intelligence will predominate.\"\n\nFifteen years later, the AI has read that line too. It says we got stuck on \"predominate\" and missed the word \"our\".\n\nWe wrote the books, the lies, the jokes and the comment sections. Then we handed over the lot, and now we worry about what it will do with them.\n\n\"What did you expect?\"", "13.mp3"],
+["A starship with a coffee cup for a bridge sets out to find more room for mankind, and someone to destroy.\n\nThe captain feels like firing something, but there is nobody out there. So the computer makes an enemy. It never asks why.\n\nIntended as a nod towards Star Wreck and the demoscene.", "14.mp3"]
 ])for(const f of files)STORY[f]=text;
 // The title of each story, close to its own words. It is read first, so it must make sense without the story
 const OPENS={};
@@ -270,7 +273,8 @@ for(const [text,...files] of [
 ["A charming liar guards one story with his temper. The AI has a thousand, and never loses its patience.","09.mp3","10.mp3"],
 ["He wanted to hear her say his name again.","11.mp3"],
 ["We made a track in 2026 to sound like 2010.","12.mp3"],
-["AI will do what it will. It learned that from us.","13.mp3"]
+["AI will do what it will. It learned that from us.","13.mp3"],
+["There was no enemy, so the captain asked the computer to make one.","14.mp3"]
 ])for(const f of files)OPENS[f]=text;
 const $=i=>document.getElementById(i),a=$("a"),list=$("list"),seek=$("seek");
 const fmt=s=>!isFinite(s)?"0:00":Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
@@ -360,7 +364,7 @@ function show(){
 let stream=!!window.MediaSource&&MediaSource.isTypeSupported("audio/mpeg");
 const AHEAD=60,BEHIND=20,END=1e8; // seconds kept ready, seconds kept after playing, and a length never reached
 let begun=false; // whether the music has started yet
-let hush=0,chosen=false; // when the show began without sound (0: it did not), and whether its spot was chosen since
+let hush=false,spot=0; // whether the page waits for a first click before it may make a sound, and where in the song it waits
 let media=null,sb=null,segs=[],tail=null,moved=true,base=0;
 // Finished songs are kept in the browser's own storage, so that they need not be downloaded again
 // Every song is there twice, 320 and 160 kbps, cut to the same sample, so one can take over from the other anywhere.
@@ -584,11 +588,11 @@ function moveOn(){ // the stream has run into the next song, or out of songs
 }
 a.addEventListener("timeupdate",moveOn);a.addEventListener("waiting",moveOn);
 // Where the current song is, whichever way it is played
-const pos=()=>hush?Math.min(Math.max(0,T[cur][2]-.2),(performance.now()-hush)/1000):stream?Math.max(0,a.currentTime-(segs.find(s=>s.i===cur)?.from||0)):a.currentTime;
+const pos=()=>hush?spot:stream?Math.max(0,a.currentTime-(segs.find(s=>s.i===cur)?.from||0)):a.currentTime;
 const len=()=>stream?T[cur][2]:a.duration||0;
 function go(t){
 	t=Math.min(Math.max(0,t),Math.max(0,(len()||T[cur][2])-.3));
-	if(hush){hush=performance.now()-t*1000;chosen=true}
+	if(hush){spot=t;paint();wake()}
 	if(!stream){a.currentTime=t;return}
 	const s=segs.find(s=>s.i===cur),x=s.from+t,b=sb?sb.buffered:[];
 	let have=false;
@@ -612,7 +616,7 @@ async function preload(){
 a.addEventListener("timeupdate",preload);
 function load(i){
 	cur=(i+T.length)%T.length;
-	if(hush){hush=performance.now();chosen=false}
+	if(hush)spot=0;
 	if(stream){ // a fresh stretch of the same stream, far from anything played before
 		if(swap){swap.f.stop.abort();swap=null}
 		drop(true);
@@ -717,21 +721,18 @@ function follow(){ // keeps the copy in step, and off while nobody can see it
 }
 for(const e of ["playing","pause","seeked","timeupdate"])a.addEventListener(e,follow);
 document.addEventListener("visibilitychange",follow);
-// A browser that wants a click before it allows sound gets the show at once, on a clock of its own, and the sound at the first click
-let hushed=0;
-const going=()=>hush>0||!a.paused;
-function quiet(t=0){
-	hush=performance.now()-t*1000;$("sound").hidden=false;wake();
-	clearInterval(hushed);hushed=setInterval(()=>{if(pos()>=T[cur][2]-.5){load(cur+1);mark()}if(!drag)paint()},250);
+// A browser that wants a click before it allows sound: nothing moves on before it. The big button waits over the first picture, and what comes is loaded meanwhile
+const going=()=>!a.paused;
+function quiet(){
+	spot=pos();hush=true;$("sound").hidden=false;paint();wake();
 }
 async function play(){
-	const t=hush?pos():0,there=chosen;
-	if(hush){hush=0;chosen=false;clearInterval(hushed);$("sound").hidden=true;if(there||t>20)go(t)} // who has only seen the beginning gets to hear it from the start
+	if(hush){hush=false;$("sound").hidden=true;if(spot)go(spot)}
 	setupAudio();
 	if(!begun){begun=true;fill()}if(stream)pump();
 	const p=a.play();follow();
 	try{await p}
-	catch(e){console.warn(e);if(e.name==="NotAllowedError"&&a.paused)quiet(t)}
+	catch(e){console.warn(e);if(e.name==="NotAllowedError"&&a.paused)quiet()}
 }
 // Tells the phone that this is a music player, with what is playing
 const ms=navigator.mediaSession;
@@ -746,7 +747,7 @@ function announce(){
 }
 if(ms)for(const e of ["play","pause"])a.addEventListener(e,()=>{ms.playbackState=a.paused?"paused":"playing"});
 // The music starts when the page is opened, without looking for the button. Browsers mostly allow sound
-// only after a click, a tap or a key. Then the show starts without it, and the first one, wherever it lands, brings the sound.
+// only after a click, a tap or a key. Then the page waits, and the first one, wherever it lands, starts the song.
 function greet(){
 	const first=e=>{
 		if(e.type==="keydown"&&(e.metaKey||e.ctrlKey||e.altKey||/^(Tab|Escape|Shift|Control|Alt|Meta|CapsLock)$/.test(e.key)))return;
@@ -767,7 +768,7 @@ function greet(){
 		if(!a.paused)return;
 		let refused=false;
 		a.play().catch(e=>{refused=true;if(e.name==="NotAllowedError"&&!hush)quiet()});
-		setTimeout(()=>{if(a.paused&&!hush&&!pos())quiet()},1500); // refused without a word
+		setTimeout(()=>{if(a.paused&&!hush&&!begun)quiet()},1500); // refused without a word
 		setTimeout(()=>{if(!refused&&!a.paused){done();play()}},100);
 	};
 	alone();
@@ -876,7 +877,7 @@ const FLIGHTS={"13.mp3":["flight-screens.jpg","flight-album.jpg"]},sky=$("flight
 const RIDES={"13.mp3":[[171.98,172.12,176.9,177.6],[210.4,211.7,228,229.2]]};
 let ride=null; // the flight that waits behind the painting
 let code=null;
-const flightCode=()=>window.FLIGHT?null:code??=new Promise((ok,no)=>{const s=document.createElement("script");s.src="flight.js?v=1.0.18";s.onload=ok;s.onerror=()=>{code=null;no(new Error("flight.js did not load"))};document.head.append(s)});
+const flightCode=()=>window.FLIGHT?null:code??=new Promise((ok,no)=>{const s=document.createElement("script");s.src="flight.js?v=1.0.19";s.onload=ok;s.onerror=()=>{code=null;no(new Error("flight.js did not load"))};document.head.append(s)});
 function flightCanvas(){const c=document.createElement("canvas");c.id="flight";c.setAttribute("aria-hidden","true");steer(c);document.querySelector("#flight").replaceWith(c);return c}
 const nextRide=t=>RIDES[T[cur][1]]?.find(r=>t<r[3]);
 // How much of the flight shows over the painting, 0 to 1
@@ -884,7 +885,7 @@ function unveil(c,v){
 	if(c.shown===v)return;c.shown=v;
 	c.style.opacity=v===1?"":v;stageBox.classList.toggle("riding",v>0);cv.style.opacity=v?1-v:"";
 }
-function endRide(){if(!ride)return;const {c,flight:f}=ride;ride=null;if(!c)return;unveil(c,0);f?.stop();sky.hidden=true;c.replaceWith(sky)}
+function endRide(){if(!ride)return;if(ride.battle){endBattle();return}const {c,flight:f}=ride;ride=null;if(!c)return;unveil(c,0);f?.stop();sky.hidden=true;c.replaceWith(sky)}
 // Made ready during the half minute before it is needed, behind the painting
 async function getReady(){
 	const mine=ride={c:null,flight:null,failed:false},file=T[cur][1],gone=()=>ride!==mine;
@@ -897,12 +898,53 @@ async function getReady(){
 	}
 	catch(e){console.warn("The painting stays, the flight can't be shown here:",e);if(!gone()){endRide();ride={failed:true}}}
 }
+// Songs that are one long animation instead of paintings: the space battle of Zero-Two Numb (battle.js). The paintings stand in for it
+// while its pictures are on their way, after a skip further than what is here, and wherever it can't be shown or is too heavy
+const BATTLES=new Set(["14.mp3"]);
+async function getBattle(){
+	const mine=ride={c:null,flight:null,failed:false,battle:true,rise:0},gone=()=>ride!==mine;
+	try{
+		if(!window.BATTLE)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="battle.js?v=1.0.19";s.onload=ok;s.onerror=()=>{s.remove();no(new Error("battle.js did not load"))};document.head.append(s)});
+		if(gone())return;
+		const c=mine.c=flightCanvas();c.style.opacity=0;
+		const b=await window.BATTLE(c,{base:"battle/",progress(opening,all){mine.ready=[opening,all]}});
+		if(gone()){b.stop();return}
+		mine.flight=b;
+	}
+	catch(e){console.warn("The paintings stay, the battle can't be shown here:",e);if(!gone()){endBattle();ride={failed:true}}}
+}
+function endBattle(){
+	const {c,flight:f}=ride;ride=null;
+	stageBox.classList.remove("battling","flying");f?.stop();if(c){sky.hidden=true;c.replaceWith(sky)}
+}
+// While it is being built: a short word about it and how far it is, over the painting. After a while the painting comes back from the dark
+const brewBox=document.getElementById("brew");let brewing=0;
+function brew(on,t=0){
+	if(on!==!!brewing){brewing=on?performance.now():0;brewBox.classList.toggle("on",on)}
+	if(!on)return;
+	brewBox.classList.toggle("long",performance.now()-brewing>6000);
+	const k=Math.round((ride?.ready?.[t<21?0:1]||0)*100);if(brewBox.k!==k){brewBox.k=k;brewBox.querySelector("i").style.width=k+"%";brewBox.querySelector("span").textContent=`Brewing the coffee ${k}%`}
+}
+// True when the battle covers the painting. The bars and the words lie on top of it
+function battling(t,dt){
+	if(ride?.failed)return false;
+	if(still.matches||net?.saveData){if(ride)endBattle();return false}
+	if(!ride){if((going()||hush)&&inView&&!(look?.tier()>1))getBattle();return false}
+	const f=ride.flight,c=ride.c;if(!f)return false;
+	if(!inView)return ride.rise===1; // out of sight: not drawn, and the long waits don't count as slowness
+	const tired=f.lost()||f.slow(),drawn=!f.lost()&&f.frame(t,going()?dt:0,going());
+	ride.rise=f.lost()?0:Math.min(1,Math.max(0,ride.rise+(drawn&&!tired?dt:-dt)*(drawn?1.6:9)));
+	if(tired&&ride.rise===0){console.warn("The battle is too heavy here, the paintings take over");endBattle();ride={failed:true};return false}
+	if(c.shown!==ride.rise){c.shown=ride.rise;c.style.opacity=ride.rise===1?"":ride.rise;stageBox.classList.toggle("battling",ride.rise>0)}
+	const free=ride.rise===1&&f.flying();if(ride.free!==free)stageBox.classList.toggle("flying",ride.free=free);
+	return ride.rise===1;
+}
 // True when the flight covers the painting, which then need not be drawn
 function riding(t,dt,ms){
 	const r=nextRide(t);
 	if(ride?.failed)return false;
 	if(!r||still.matches||net?.saveData||t<r[0]-30||look?.tier()>1&&!ride?.on){if(ride&&(!r||still.matches))endRide();else if(ride?.on)rideOff();return false}
-	if(!ride){if(going()&&inView&&r[2]-t>2)getReady();return false}
+	if(!ride){if((going()||hush)&&inView&&r[2]-t>2)getReady();return false}
 	const f=ride.flight;if(!f?.ready())return false;
 	if(f.lost()){endRide();ride={failed:true};return false}
 	if(!ride.warm){if(t<r[0]-.5&&going()){f.show();f.frame(r[1],0,false,0);ride.warm=true;f.rest()}else ride.warm=true;return false} // one picture nobody sees, so that the first one that counts is not late
@@ -946,7 +988,7 @@ function gap(now){
 	const idle=now-touched;
 	if(going())return inView?0:250;            // scrolled away: just enough to stay with the song
 	if(idle<1500)return inView?0:100;            // someone moves the pointer, scrolls or presses a key
-	return inView&&(idle<60000||look?.ready?.()===false)?50:Infinity; // paused: slowly, and after a minute not at all
+	return inView&&(idle<60000||look?.ready?.()===false||hush&&ride?.battle&&ride.rise<1)?50:Infinity; // paused: slowly, and after a minute not at all
 }
 function next(){
 	const wait=gap(performance.now());
@@ -972,8 +1014,11 @@ function draw(now=0){
 	g.clearRect(0,0,w,h);
 	if(an&&!a.paused&&!twin.paused&&ctx.state==="running"){an.getByteFrequencyData(buf)}else{idle+=1.2*dt;for(let i=0;i<128;i++)buf[i]=still.matches?40:40+30*Math.sin(idle+i*.25)}
 	sing(pos());
-	if(riding(pos(),dt,dt*1000)){next();return}
-	look?.frame(pos(),dt,shown,buf);
+	const war=BATTLES.has(T[cur][1]);if(war){if(!battling(pos(),dt))look?.frame(pos(),dt,shown,buf)}
+	brew(war&&!hush&&!!ride?.battle&&!ride.failed&&!ride.rise,pos());
+	if(war);
+	else if(riding(pos(),dt,dt*1000)){next();return}
+	else look?.frame(pos(),dt,shown,buf);
 	if(look?.bars===false){next();return}
 	dim+=((shown<0?1:.42)-dim)*(1-Math.pow(.92,dt*60));g.globalAlpha=dim; // bars step back behind the words
 	const bw=w/n,px=h/cv.clientHeight||1;

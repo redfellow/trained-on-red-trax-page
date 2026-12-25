@@ -144,8 +144,8 @@ ol{list-style:none;margin:0;padding:0}
 footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:28px;color:var(--soft);font-size:13px}
 .version{margin-left:auto}
 </style>
-<link rel="stylesheet" href="scenes.css?v=1.0.21">
-<link rel="stylesheet" href="page.css?v=1.0.21">
+<link rel="stylesheet" href="scenes.css?v=1.0.22">
+<link rel="stylesheet" href="page.css?v=1.0.22">
 </head>
 <body>
 <main>
@@ -189,14 +189,14 @@ footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:28px;color:var(--soft
 <p>I see it everywhere, and I catch myself taking the same shortcuts. It’s all too easy.</p></div>
 <div><p>So, in keeping with the theme, I let an AI sing my lyrics out loud to the tune of music I wrote in the early 2000s.</p>
 <p class="by">- Red Trax</p></div></div></section>
-<footer><span class="tip">Space plays and pauses, left and right arrows skip 10 seconds.</span><span class="version">Version 1.0.21</span></footer>
+<footer><span class="tip">Space plays and pauses, left and right arrows skip 10 seconds.</span><span class="version">Version 1.0.22</span></footer>
 </main>
 <audio id="a" preload="metadata"></audio>
-<script src="lyrics.js?v=1.0.21"></script>
-<script src="score.js?v=1.0.21"></script><script src="pieces.js?v=1.0.21"></script>
-<script src="moves.js?v=1.0.21"></script>
-<script src="parts.js?v=1.0.21"></script>
-<script src="stage.js?v=1.0.21"></script><script src="effects.js?v=1.0.21"></script><script src="scenes.js?v=1.0.21"></script>
+<script src="lyrics.js?v=1.0.22"></script>
+<script src="score.js?v=1.0.22"></script><script src="pieces.js?v=1.0.22"></script>
+<script src="moves.js?v=1.0.22"></script>
+<script src="parts.js?v=1.0.22"></script>
+<script src="stage.js?v=1.0.22"></script><script src="effects.js?v=1.0.22"></script><script src="scenes.js?v=1.0.22"></script>
 <script>
 {
 const T=[
@@ -881,7 +881,7 @@ const FLIGHTS={"13.mp3":["flight-screens.jpg","flight-album.jpg"]},sky=$("flight
 const RIDES={"13.mp3":[[171.98,172.12,176.9,177.6],[210.4,211.7,228,229.2]]};
 let ride=null; // the flight that waits behind the painting
 let code=null;
-const flightCode=()=>window.FLIGHT?null:code??=new Promise((ok,no)=>{const s=document.createElement("script");s.src="flight.js?v=1.0.21";s.onload=ok;s.onerror=()=>{code=null;no(new Error("flight.js did not load"))};document.head.append(s)});
+const flightCode=()=>window.FLIGHT?null:code??=new Promise((ok,no)=>{const s=document.createElement("script");s.src="flight.js?v=1.0.22";s.onload=ok;s.onerror=()=>{code=null;no(new Error("flight.js did not load"))};document.head.append(s)});
 function flightCanvas(){const c=document.createElement("canvas");c.id="flight";c.setAttribute("aria-hidden","true");steer(c);document.querySelector("#flight").replaceWith(c);return c}
 const nextRide=t=>RIDES[T[cur][1]]?.find(r=>t<r[3]);
 // How much of the flight shows over the painting, 0 to 1
@@ -908,7 +908,7 @@ const BATTLES=new Set(["14.mp3"]);
 async function getBattle(){
 	const mine=ride={c:null,flight:null,failed:false,battle:true,rise:0},gone=()=>ride!==mine;
 	try{
-		if(!window.BATTLE)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="battle.js?v=1.0.21";s.onload=ok;s.onerror=()=>{s.remove();no(new Error("battle.js did not load"))};document.head.append(s)});
+		if(!window.BATTLE)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="battle.js?v=1.0.22";s.onload=ok;s.onerror=()=>{s.remove();no(new Error("battle.js did not load"))};document.head.append(s)});
 		if(gone())return;
 		const c=mine.c=flightCanvas();c.style.opacity=0;
 		const b=await window.BATTLE(c,{base:"battle/",progress(opening,all){mine.ready=[opening,all]}});

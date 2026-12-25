@@ -332,13 +332,23 @@ void main(){vec2 p=v*.5+.5;vec3 c=s(p)*4.;c+=s(p+uStep*vec2(1,1))+s(p+uStep*vec2
 const UP_F=`#version 300 es
 precision highp float;in vec2 v;out vec4 o;uniform sampler2D uTex;uniform vec2 uStep;uniform float uK;
 void main(){vec2 p=v*.5+.5;vec3 c=vec3(0);for(int i=0;i<8;i++){float a=float(i)*.785398;c+=texture(uTex,p+vec2(cos(a),sin(a))*uStep*(mod(float(i),2.)<.5?1.5:1.)).rgb;}o=vec4(c/8.*uK,1);}`;
+const BLUR_=`uniform sampler2D uDeep;uniform mat4 uView,uWas;uniform vec4 uProj,uWasP,uPane,uKeep[4];uniform vec3 uCam;uniform float uBlur;
+vec3 spot(vec2 p){float z=uProj.w/(textureLod(uDeep,p,0.).r*2.-1.+uProj.z);vec2 q=(p*uSize-uPane.xy)/uPane.zw*2.-1.;return uCam+transpose(mat3(uView))*vec3(q/uProj.xy*z,-z);}
+float ours(vec3 P){float k=0.;for(int i=0;i<4;i++)if(uKeep[i].w>0.)k=max(k,1.-smoothstep(.85,1.1,length(P-uKeep[i].xyz)/uKeep[i].w));return k;}
+`;
+// For a film: one of the moments that make up a picture, added to the others in light, before the print. The flights' own blur closes the gaps between the moments
+const ADD_F=`#version 300 es
+precision highp float;in vec2 v;out vec4 o;uniform sampler2D uTex;uniform float uTime,uShare;uniform vec2 uSize;
+${BLUR_}
+${NOISE}
+void main(){vec2 p=v*.5+.5;vec3 c=texture(uTex,p).rgb;
+	if(uBlur>0.){vec3 P=spot(p);float own=uKeep[0].w>0.?ours(P):0.;vec4 w=uWas*vec4(P,1.);vec2 was=(w.xy*uWasP.xy/max(.1,-w.z)*.5+.5)*uPane.zw+uPane.xy,run=(p-was/uSize)*uBlur*(1.-own);float l=length(run*vec2(uSize.x/uSize.y,1.));run*=min(1.,.02/max(l,1e-5));
+		if(l>.0004){vec3 s=vec3(0);float n=0.,h=h1(gl_FragCoord.xy*.73+uTime*7.);for(int i=0;i<4;i++){vec2 q=clamp(p+run*((float(i)+h)/4.-.5),.001,.999);float k=1.001-(uKeep[0].w>0.?ours(spot(q)):0.);s+=min(texture(uTex,q).rgb,vec3(40.))*k;n+=k;}c=s/n;}}
+	o=vec4(min(c,vec3(40.))*uShare,uShare);}`;
 const LAST_F=`#version 300 es
 precision highp float;in vec2 v;out vec4 o;uniform sampler2D uTex,uBloom,uMap;uniform float uTime,uAspect,uJolt,uFade,uWarp,uMist;uniform vec2 uSize,uHub;uniform vec4 uRipple,uOrb[4];
 // Blur from the camera's own movement: where was what we see here a moment ago? What is near runs further than what is far. The ships fly along with us and stay sharp
-uniform sampler2D uDeep;uniform mat4 uView,uWas;uniform vec4 uProj,uWasP,uPane,uKeep[4];uniform vec3 uCam;uniform float uBlur;
-vec3 spot(vec2 p){float z=uProj.w/(textureLod(uDeep,p,0.).r*2.-1.+uProj.z);vec2 q=(p*uSize-uPane.xy)/uPane.zw*2.-1.;return uCam+transpose(mat3(uView))*vec3(q/uProj.xy*z,-z);}
-float ours(vec3 P){float k=0.;for(int i=0;i<4;i++)if(uKeep[i].w>0.)k=max(k,1.-smoothstep(.85,1.1,length(P-uKeep[i].xyz)/uKeep[i].w));return k;}
-${NOISE}
+${BLUR_}${NOISE}
 vec3 at(vec2 p){return texture(uTex,p).rgb+texture(uBloom,p).rgb*.16;}
 void main(){
 	vec2 p=v*.5+.5;
@@ -404,7 +414,7 @@ function ENGINE(canvas,sprites,o={}){ // sprites: {name: ImageBitmap}. o.keep: t
 	function sharp(){const want=o.samples??4;if(ms&&ms.w===W&&ms.h===H&&ms.n===want)return ms;if(ms){gl.deleteFramebuffer(ms.f);gl.deleteRenderbuffer(ms.c);gl.deleteRenderbuffer(ms.d)}const f=gl.createFramebuffer(),c=gl.createRenderbuffer(),d=gl.createRenderbuffer(),n=Math.min(o.samples??4,gl.getParameter(gl.MAX_SAMPLES));gl.bindRenderbuffer(gl.RENDERBUFFER,c);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.RGBA16F,W,H);gl.bindRenderbuffer(gl.RENDERBUFFER,d);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.DEPTH_COMPONENT24,W,H);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,c);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d);return ms={n:want,f,c,d,w:W,h:H}}
 	function size(){if(W===canvas.width&&H===canvas.height)return;W=canvas.width;H=canvas.height;for(const p of[main,...small,...ahead])if(p){gl.deleteTexture(p.t);gl.deleteFramebuffer(p.f);if(p.z)gl.deleteTexture(p.z)}main=target(W,H,true);small=[];ahead=[];for(let i=1;i<=6;i++)small.push(target(Math.max(2,W>>i),Math.max(2,H>>i)))}
 	// Where the middle of the picture is: x to the right and y up, in parts of the whole. The view is drawn wider than the canvas and hangs over its edge
-	const mid={x:0,y:0},wideW=()=>W*(1+2*Math.abs(mid.x)),highH=()=>H*(1+2*Math.abs(mid.y)),aspect_=()=>canvas.width*(1+2*Math.abs(mid.x))/(canvas.height*(1+2*Math.abs(mid.y)));
+	let summed=null,adding=null;const mid={x:0,y:0},wideW=()=>W*(1+2*Math.abs(mid.x)),highH=()=>H*(1+2*Math.abs(mid.y)),aspect_=()=>canvas.width*(1+2*Math.abs(mid.x))/(canvas.height*(1+2*Math.abs(mid.y)));
 	const view_=()=>gl.viewport(mid.x>=0?0:W-wideW(),mid.y>=0?0:H-highH(),wideW(),highH());
 	const to=p=>{gl.bindFramebuffer(gl.FRAMEBUFFER,p?p.f:null);gl.viewport(0,0,p?p.w:W,p?p.h:H)},full=()=>{gl.bindVertexArray(none);gl.drawArrays(gl.TRIANGLES,0,3)};
 	const tex2=(t,n=0)=>{gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,t)};
@@ -459,9 +469,12 @@ function ENGINE(canvas,sprites,o={}){ // sprites: {name: ImageBitmap}. o.keep: t
 			ship.use({uView:cam.view,uProj:cam.proj,uC:s.at,uR:s.R,uU:s.U,uFlip:s.flip?1:0,uWave:s.wave||0,uTime:F.t,uTex:0,uClose:near?1:0,uPlain:s.plain?1:0,uClose1:1,uClose2:2,uClose3:3,uAt1:part(0),uAt2:part(1),uAt3:part(2),uL:L,uLc:C,uSunAt:sunAt,uSunInk:mul(sunInk,B.sun??1),uAmb:s.amb??.62,uAlpha:s.a??1,uFog:s.fog??clamp((s.d-30)/170,0,.75),uGlow:s.glow??1.1,uDark:s.dark||0});gl.bindVertexArray(quadV.a);gl.drawArrays(gl.TRIANGLES,0,6);crisp()}
 		flush();gl.disable(gl.DEPTH_TEST);
 		if(deep){gl.disable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,deep.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,main.f);gl.blitFramebuffer(0,0,W,H,0,0,W,H,F.was?gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT:gl.COLOR_BUFFER_BIT,gl.NEAREST)}
-		gl.disable(gl.BLEND);let p=main;small.forEach((s,i)=>{to(s);tex2(p.t);down.use({uTex:0,uStep:[1/p.w,1/p.h],uCut:i?0:.75});full();p=s});
+		if(F.share){ // a film: this moment goes to the others, and only the last of them is finished into a picture
+			summed??=target(W,H);adding??=make(QUAD_V,ADD_F);to(summed);if(F.first){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);tex2(main.t);tex2(F.was?main.z:empty.t,3);
+			const keep=new Float32Array(16);F.ships.filter(s=>s.craft&&s.a!==0).slice(0,4).forEach((s,i)=>keep.set([...s.at,s.side*1.35],i*4));adding.use({uTex:0,uDeep:3,uTime:F.t,uShare:F.share,uSize:[W,H],uBlur:F.was?F.gap:0,uView:cam.view,uProj:cam.proj,uCam:cam.at,uWas:F.was?.view,uWasP:F.was?.proj,uPane:pane,uKeep:keep});full();tex2(empty.t,3);if(!F.finish)return}
+		const src=F.share?summed:main;gl.disable(gl.BLEND);let p=src;small.forEach((s,i)=>{to(s);tex2(p.t);down.use({uTex:0,uStep:[1/p.w,1/p.h],uCut:i?0:.75});full();p=s});
 		gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);for(let i=small.length-1;i>0;i--){to(small[i-1]);tex2(small[i].t);up.use({uTex:0,uStep:[1/small[i].w,1/small[i].h],uK:.82});full()}
-		gl.disable(gl.BLEND);to(null);tex2(main.t);tex2(small[0].t,1);tex2(grain||empty.t,2);const was=o.blur===0?null:F.was,keep=new Float32Array(16);if(was){tex2(main.z,3);F.ships.filter(s=>s.craft&&s.a!==0).slice(0,4).forEach((s,i)=>keep.set([...s.at,s.side*1.35],i*4))}else tex2(empty.t,3);
+		gl.disable(gl.BLEND);to(null);tex2(src.t);tex2(small[0].t,1);tex2(grain||empty.t,2);const was=o.blur===0||F.share?null:F.was,keep=new Float32Array(16);if(was){tex2(main.z,3);F.ships.filter(s=>s.craft&&s.a!==0).slice(0,4).forEach((s,i)=>keep.set([...s.at,s.side*1.35],i*4))}else tex2(empty.t,3);
 		last.use({uDeep:3,uBlur:was?.36*(o.blur??1):0,uView:cam.view,uProj:cam.proj,uCam:cam.at,uWas:was?.view,uWasP:was?.proj,uPane:pane,uKeep:keep,uTex:0,uBloom:1,uMap:2,uTime:F.t,uAspect:aspect,uJolt:F.jolt||0,uFade:F.fade??1,uWarp:F.warp||0,uMist:F.mist||0,uRipple:F.ripple||[0,0,1,0],uOrb:ORBS(F.orbs),uSize:[W,H],uHub:[.5+mid.x,.5+mid.y]});full();if(was)tex2(empty.t,3); // the depth is drawn into again next time
 	}
 	// Draws a frame into a single dot: enough for the graphics chip to get everything ready that it needs, so that it doesn't have to stop for it in the middle of a shot
@@ -1367,21 +1380,28 @@ async function BATTLE(canvas,o={}){
 		const one=k=>{let n=0;return s=>k(s)&&!n++},parts_=[...Array(16)].map(()=>()=>E.bake(20)).concat(piece(78,one(s=>s.craft&&!s.hawk)),piece(78,one(s=>s.hawk)),piece(78,one(s=>s.is==="rock-1"||/^rock/.test(s.is))),piece(78,one(s=>s.plain)),piece(79.2,"inks"),piece(155,one(s=>s.cup)),piece(170,one(s=>s.cup)),piece(41.5,one(s=>s.is==="bridge")),piece(184,()=>false),piece(184,one(s=>s.craft)),piece(184,"inks"),piece(193,()=>false),piece(193,"inks"));
 		for(const f of parts_){if(gone)return;f();await E.done();tell(0,1);await pause(30)}all=!gone})().catch(e=>{failed=e;console.warn("The battle can't go on:",e)});
 	// The picture is as sharp as the machine manages: late pictures make it a step coarser, a long good spell a step finer. If the coarsest is still late, it says so
-	function fit(){const d=Math.min(devicePixelRatio||1,2),r=canvas.getBoundingClientRect(),w=(r.width||innerWidth)*d,h=(r.height||innerHeight)*d,k=Math.min(1,(o.most||2200)/Math.max(w,h))*steps[step],W=Math.max(2,Math.round(w*k)),H=Math.max(2,Math.round(h*k));if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
+	function fit(){const d=Math.min(devicePixelRatio||1,2),r=canvas.getBoundingClientRect(),w=(r.width||innerWidth)*d,h=(r.height||innerHeight)*d,k=Math.min(1,(window.FILMING?4096:o.most||2200)/Math.max(w,h))*steps[step],W=Math.max(2,Math.round(w*k)),H=Math.max(2,Math.round(h*k));if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
 		// the words of the page are at the lower left on a wide screen and at the bottom of a tall one: the picture's middle moves out of their way
 		const s=o.words===false?0:1,wide=w/h;E.mid.x=s*(wide>1.25?.09:0);E.mid.y=s*(wide<.8?.13:0)}
 	function measure(dt){times.push(dt*1000);if(times.length<30)return;const m=[...times].sort((a,b)=>a-b)[18];times.length=0;middle=m;if(settle>0){settle--;return}
 		if(m>21){calm=0;if(step<steps.length-1){step=Math.min(steps.length-1,step+(m>45?2:1));settle=1}else if(m>38)slow=true}else if(m<17.6&&step>0&&++calm>25){step--;calm=0;settle=1}}
 	// how.samples: how finely the edges of the 3D flights are drawn
 	const can=t=>all||t<FULL;let even=-1;
+	// For a film (film.mjs of the page): every picture is made of several moments while the shutter is open, as many as the movement asks for
+	function film(t,shutter=.0117){
+		const [shot,o]=CUT(clock,t,null),at=x=>Math.max(t-o.u,Math.min(t+Math.max(0,o.left-.002),t+x*shutter)),look=t=>scene(t,...CUT(clock,t,null)),H=canvas.height,spots=t=>{const F=look(t),c=F.eye;return F.ships.filter(s=>s.a!==0).slice(0,60).map(s=>[s.at,...(s.X?[s.X,s.Y,s.Z].map(v=>s.at.map((x,i)=>x+v[i]*s.side*.6)):[])].map(p=>c.screen(p)))};
+		let most=0;const A=spots(at(-.5)),B=spots(at(.5));if(A.length===B.length)A.forEach((a,i)=>a.forEach((p,k)=>{const q=B[i][k];if(p[2]>.6&&q[2]>.6&&Math.abs(p[0])<2.2&&Math.abs(p[1])<1.4)most=Math.max(most,Math.hypot(p[0]-q[0],p[1]-q[1])*H/2)}));
+		const n=/^(trench|inside|dunes|swirl|leak|drop)$/.test(shot)?8:Math.max(3,Math.min(10,Math.ceil(most/3)));how.samples=4;fit();const mid=n>>1;
+		for(let i=0;i<n;i++){const k=(i+1+mid)%n,F=look(at((k+.5)/n-.5));Object.assign(F,{share:1/n,first:i===0,finish:i===n-1,gap:shutter/n/.022});E.draw(F)}shown=shot;frames++;film.made=(film.made||0)+n;return n;
+	}
 	function frame(t,dt=0,playing=true){
-		if(gone||!can(t))return false;
+		if(gone||!can(t))return false;if(window.FILMING){if(!window.blind)film(t);return true}
 		// the song's own clock moves in small uneven steps, sometimes backwards: this one runs evenly beside it, and jumps only when the listener does
 		if(!playing||dt<=0||Math.abs(t-even-dt)>.12)even=t;else even+=dt+Math.max(-dt*.5,(t-even-dt)*.06);t=even;if(playing&&dt>0&&dt<.25&&document.visibilityState==="visible")measure(dt);
 		how.samples=step?2:4;fit();const k=want.down||performance.now()-want.at<2500?1:0,s=1-Math.exp(-Math.min(dt,.1)*(k?5:1.6));hand.k+=(k-hand.k)*s;hand.x+=(want.x-hand.x)*s;hand.y+=(want.y-hand.y)*s;
 		const c=CUT(clock,t,hand.k>.004?{...hand}:null);shown=c[0];E.draw(scene(t,...c));frames++;return true;
 	}
-	return{frame,can,clock,ready:()=>!gone,loaded:()=>all,lost:()=>E.gl.isContextLost()||!!failed,slow:()=>slow,show(){},rest(){canvas.width=canvas.height=1},words(){},
+	return{frame,film,can,clock,ready:()=>!gone,loaded:()=>all,lost:()=>E.gl.isContextLost()||!!failed,slow:()=>slow,show(){},rest(){canvas.width=canvas.height=1},words(){},
 		aim(x,y){want.x=Math.max(-1,Math.min(1,x*2-1));want.y=Math.max(-1,Math.min(1,1-y*2));want.at=performance.now()},fast(on){want.down=on;if(on)want.at=performance.now()},
 		flying:()=>shown==="trench"||shown==="inside",state:()=>({frames,step,middle,slow,all,W:canvas.width,H:canvas.height,shown}),stop(){gone=true;E.stop();canvas.width=canvas.height=1}};
 }

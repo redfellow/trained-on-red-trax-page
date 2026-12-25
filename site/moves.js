@@ -312,12 +312,12 @@ price(d,m,p){
  }
  row('crowd-near',2,0,82);
 },
-// The pencil draws her while he sings, stroke by stroke; then she is wiped away. The second time it stops at the lips and she stays unfinished
+// The pencil draws her while he sings, stroke by stroke; then she is wiped away. The second time it has only reached the lips when the scene ends, and she stays unfinished
 'first-sketch'(d,m,p){
  const n=p.path.length-1;
  // One portrait for every four lines sung; the first of the scene starts on "You hear a someone"
  const from=max(0,m.lines.findIndex(l=>/^You hear a someone/.test(l.x)));
- const at=max(0,m.line-from),again=at>=4,part=again?min(3,at-4):at,lips=.7,done=m.still?1:at>=8?lips:clamp((part+(m.line<from?0:m.sung))/3.8)*(again?lips/.95:1); // before that line the sheet is empty and the hand waits at the top
+ const at=max(0,m.line-from),again=at>=4,part=again?min(3,at-4):at,lips=.7,when=i=>m.lines[from+i]?.t??1e9,done=m.still?1:again?lips*clamp((m.t-when(4))/(when(9)+.6-when(4))):clamp((part+(m.line<from?0:m.sung))/3.8); // before that line the sheet is empty and the hand waits at the top
  const next=m.lines[m.line+1]?.t??1e9,wipe=at===3&&!m.still?ease((m.t-(next-.7))/.6):0;
  const reach=done*n,i=min(n-1,floor(reach)),f=reach-i;
  for(let ink=0;ink<2;ink++)d.put('line',768,512,{pivot:[768,512],order:'order',to:.004+done*.996,soft:.012,alpha:1-wipe,tint:[.9,.7,.7]});
@@ -331,17 +331,33 @@ price(d,m,p){
 // Night trains rush past out of the fog. After each one, somebody who was waiting is gone
 'first-station'(d,m,p){
  const start=m.lines.find(l=>/^Of course I do/.test(l.x))?.t??0,t=m.still?-1:m.t-start,every=6.1,first=.9;
- const n=floor((t-first)/every),age=t-first-n*every,[vx,vy]=p.vanish,[,ty,w,h]=p.train,[,ry,,rh]=p.reflection;
+ const n=floor(t/every),age=t-first-n*every,[vx,vy]=p.vanish,[,,w,h]=p.train; // the train is out of the fog .9 s before its count begins
  p.men.forEach(([x,y,tall],i)=>{
   const gone=m.still?0:ease((t-first-i*every-1.7)/.9),sway=.012*sin(m.clock*.8+i*2);
   d.put('man-'+(i+1),x+gone*6,y,{s:tall/[101,161,452][i],turn:sway,behind:'R',alpha:1-gone,sy:1+.03*gone});
  });
- if(n>=0&&age<3.9){
-  // Everything grows from the point where the rails meet: the front, the windows, and at last the end of the train
-  const z=min(9,.02*exp(age*2.5)),tail=.02*exp((age-2)*2.5),f=min(1,tail/z),shake=1.2*sin(m.clock*47)*min(1,z);
-  const x0=vx-w*z,y0=vy-(vy-ty)*z+shake,x1=vx-w*z*f,y1=y0+h*z;
-  const wet=vy+(ry-vy)*z;if(f<1&&z>.05)d.quad('reflection',[[x0,wet],[x1,wet],[x0,wet+rh*z],[x1,wet+rh*z]],{flat:true,behind:'R',frame:[0,0,1-f,1],glow:true,alpha:min(.5,z*.6)*(.85+.15*sin(m.clock*9))});
-  if(f<1)d.quad('train',[[x0,y0],[x1,y0],[x0,y1],[x1,y1]],{flat:true,behind:'R',frame:[0,0,1-f,1],tint:[1.1,1,1]});
+ // The painting has one engine and only one wagon that is near enough to be sharp. So the engine comes first and the same wagon follows it
+ // again and again, each put where it really is: q is 1 / how far a point is to the left of where the rails meet, and it shrinks
+ // evenly while the train comes nearer. Roof and wheels follow straight lines to that point, and the wheels stay on the painted rail
+ const speed=.0034,corner=410,rear=769,next=1007,meet=[1492,343],sx=w/1496,sy=h/492,edge=.00046,wagons=7;
+ const roof={[corner]:-.239,[rear]:-.236,[next]:-.234},wheel={[corner]:.1135,[rear]:.0938,[next]:.0865},top=-.238,rail=.185*sx/sy;
+ const q0=speed*(1.87-age),shake=m=>sin(m)*.8,come=ease((age+.9)/.7),q=x=>1/(meet[0]-x),near_=.35;
+ // One upright line of the painting, x, at the place q: where its upper and lower end go
+ const post=(x,at,ro,wh)=>{const d=meet[0]-x,D=1/at,k=(rail-top)/(wh-ro),y=v=>vy+D*(top+((v-meet[1])/d-ro)*k)*sy;return[vx-D*sx,y(0),y(492)]};
+ const strip=(a,b,at,seed)=>{ // the painting from a to b, with a at the place at. What is past the left edge is left out
+  const end=at+q(b)-q(a);if(end<=edge)return;const cut=max(0,edge-at),x=meet[0]-1/(q(a)+cut),f=(x-a)/(b-a);
+  const L=post(x,at+cut,mix(roof[a],roof[b],f),mix(wheel[a],wheel[b],f)),R=post(b,end,roof[b],wheel[b]),j=shake(m.clock*47+seed)*min(1,.001/end);
+  d.quad('train',[[L[0],L[1]+j],[R[0],R[1]+j],[L[0],L[2]+j],[R[0],R[2]+j]],{behind:'R',frame:[x/1496,0,b/1496,1],tint:[1.1,1,1],alpha:come,near:near_});
+ };
+ if(t>=0&&n>=-1&&age>-.9){
+  const long=q(next)-q(rear),side=q(rear)-q(corner),wet=(at,wide,frame,a)=>{const D=sx/at;if(at<edge||a<.01)return;const y=vy+.185*D,x=vx-D;d.quad('reflection',[[x-wide*D,y],[x+wide*D,y],[x-wide*D,y+.3*D],[x+wide*D,y+.3*D]],{flat:true,behind:'R',frame,glow:true,alpha:a*come*(.85+.15*sin(m.clock*9+at*3e3))})};
+  // The lamps and the windows on the wet ground
+  if(q0>edge)wet(q0*.86,.17,[.03,0,.33,1],.45);
+  for(let i=0;i<wagons;i++)for(const u of[.35,.6,.85])wet(q0+side+(i+u)*long,.07,[.46,0,.58,1],.5);
+  for(let i=wagons;i--;)strip(rear,next,q0+side+i*long,i*2.1);
+  strip(corner,rear,q0,1);
+  if(q0>edge){const s=q(corner)/q0,D=1/q0,k=(rail-top)/(wheel[corner]-roof[corner]),y=v=>vy+D*(top+((v-meet[1])/(meet[0]-corner)-roof[corner])*k)*sy+shake(m.clock*47+1)*min(1,s),x0=vx-meet[0]*s*sx,x1=vx-D*sx;
+   d.quad('train',[[x0,y(0)],[x1,y(0)],[x0,y(492)],[x1,y(492)]],{flat:true,behind:'R',frame:[0,0,corner/1496,1],tint:[1.1,1,1],alpha:come,near:near_})}
  }
 },
 // The press: photographs ride down the belt, one every two beats, each with a piece blacked out, and drop on the pile

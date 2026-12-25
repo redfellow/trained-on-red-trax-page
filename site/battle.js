@@ -143,7 +143,7 @@ const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,k)=>a+(b-a)*k,ease=x
 const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],sub=(a,b)=>add(a,b,-1),mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),norm=a=>mul(a,1/(len(a)||1)),mix3=(a,b,k)=>[mix(a[0],b[0],k),mix(a[1],b[1],k),mix(a[2],b[2],k)];
 const rnd=(a,b=0,c=0)=>{let x=Math.imul(a|0,73856093)^Math.imul(b|0,19349663)^Math.imul(c|0,83492791);x^=x>>>16;x=Math.imul(x,0x7feb352d);x^=x>>>15;x=Math.imul(x,0x846ca68b);x^=x>>>16;return(x>>>8)/16777216};
-const GLOW=0,BALL=1,SPARK=2,FIRE=3,RING=4,STEAM=5,BEAM=6,SHIELD=7,BUBBLE=8,JET=9;
+const GLOW=0,BALL=1,SPARK=2,FIRE=3,RING=4,STEAM=5,BEAM=6,SHIELD=7,BUBBLE=8,JET=9,TOW=13;
 const BONE=[1,.83,.6],RED=[1,.045,.018],AMBER=[1,.5,.12],LEAF=[.62,.86,.2],HOT=[1,.62,.3];
 
 const NOISE=`
@@ -269,13 +269,13 @@ uniform mat4 uView;uniform vec4 uProj;uniform vec2 uSize;out vec2 v;out vec4 vC;
 void main(){
 	int id=gl_VertexID;vec2 k=vec2(id==1||id==2||id==4?1.:-1.,id==2||id==4||id==5?1.:-1.);int type=int(aD.x+.5);vC=aC;vD=aD;v=k;vLong=1.;
 	vec4 a=uView*vec4(aA.xyz,1.);
-	if(type==2||type==6||type==9){
+	if(type==2||type==6||type==9||type==13){
 		vec4 b=uView*vec4(aB.xyz,1.);float near=-.35;
 		if(a.z>near&&b.z>near){gl_Position=vec4(2,2,2,1);return;}
 		if(a.z>near)a=mix(b,a,(near-b.z)/(a.z-b.z));if(b.z>near)b=mix(a,b,(near-a.z)/(b.z-a.z));
 		vec2 A=a.xy*uProj.xy/-a.z,B=b.xy*uProj.xy/-b.z,d=(B-A)*uSize;float l=length(d);d=l>.01?d/l:vec2(1,0);vec2 n=vec2(-d.y,d.x);
-		float wa=aA.w*uProj.y/-a.z*uSize.y,wb=aA.w*uProj.y/-b.z*uSize.y,min_=1.3*uSize.y/1080.;vC*=min(1.,mix(wa,wb,.5)/min_);wa=max(wa,min_);wb=max(wb,min_);
-		float w=k.x<0.?wa:wb;vec2 at=(k.x<0.?A-d*wa/uSize:B+d*wb/uSize)+n*k.y*w/uSize;vLong=l/max(.5*(wa+wb),1.);v.x=k.x*(1.+2./max(vLong,.01));float vz=mix(a.z,b.z,k.x*.5+.5)+.25;gl_Position=vec4(at,min(.9999,(vz*uProj.z+uProj.w)/max(.1,-vz)),1);return;
+		float wa=aA.w*uProj.y/-a.z*uSize.y,wb=aA.w*uProj.y/-b.z*uSize.y,min_=1.3*uSize.y/1080.;vC*=min(1.,mix(wa,wb,.5)/min_);wa=max(wa,min_);wb=max(wb,min_);if(type==13)wa=max(wa*.16,min_);
+		float w=k.x<0.?wa:wb;vec2 at=(k.x<0.?A-d*wa/uSize:B+d*wb/uSize)+n*k.y*w/uSize;vLong=l/max(.5*(wa+wb),1.);v.x=k.x*(1.+2./max(vLong,.01));float vz=mix(a.z,b.z,k.x*.5+.5)+.25;if(type==13){float most=max(wa,wb);v.y*=w/most;vD.y=wa/most;vD.w=wb/most;}gl_Position=vec4(at,min(.9999,(vz*uProj.z+uProj.w)/max(.1,-vz)),1);return;
 	}
 	float c=cos(aB.w),s=sin(aB.w);vec2 q=vec2(c*k.x-s*k.y,s*k.x+c*k.y)*aA.w;if(type==4||type==7)q*=vec2(1.,aB.x);if(type==11){vec2 z=vec2(k.x,k.y*aB.x)*aA.w;q=vec2(c*z.x-s*z.y,s*z.x+c*z.y);}
 	a.xy+=q;if(a.z>-.3){gl_Position=vec4(2,2,2,1);return;}float vz=min(-.2,a.z+(type==3||type==4?aA.w*1.7:min(1.2,aA.w*.6)));gl_Position=vec4(a.xy*uProj.xy/-a.z,min(.9999,(vz*uProj.z+uProj.w)/-vz),1);
@@ -311,6 +311,11 @@ void main(){
 		float y=abs(v.y),s=v.x*.5+.5;float n=vn(vec2(s*vLong*.22-uTime*38.,seed*9.)),m=vn(vec2(s*vLong*.05-uTime*21.,seed*5.+3.));
 		float core=smoothstep(.20+.10*n,.03,y),skin=exp(-y*y*9.)*(.55+.7*m);float end=smoothstep(1.+2.2/max(vLong,.01),1.,abs(v.x));
 		k=(vec3(1.,.80,.5)*core*2.2+c*skin*2.3+c*.25*exp(-y*3.)*(1.-y))*end;
+	}
+	else if(type==13){ // a tractor beam: a soft cone of light from the ship round what it carries, with rings that run home along it
+		float s=clamp(v.x*.5+.5,0.,1.),y=abs(v.y)/mix(vD.y,vD.w,s),arc=sqrt(max(0.,1.-y*y)),in_=smoothstep(1.,.45,y);
+		float f=fract(s*4.+.38*arc+uTime*1.3+seed),ring=smoothstep(.0,.6,f)*smoothstep(1.,.72,f);
+		k=c*(.26*in_*in_+.20*ring*smoothstep(1.,.55,y))*smoothstep(1.,.78,s)*smoothstep(0.,.03,s)*mix(1.5,.75,s);
 	}
 	//LIGHT
 	else if(type==8){float R=.86;k=c*(smoothstep(.09,.0,abs(r-R))*.8+.9*smoothstep(.16,.05,length(v-vec2(-.34,.38)))+.06*smoothstep(R,0.,r));a=.10*smoothstep(R,R-.04,r)*vC.a;}
@@ -1089,12 +1094,15 @@ function spar(e,l,k=1){const landing=(a,b,every,off,f)=>{for(let i=Math.ceil((a-
 	landing(B-3,B+lead,four?1:2,four?.5:1,(b,i)=>{if(b<FIRST+lead)return;const id=i*3+2,home=i%2===0,a=home?e:l,z=home?l:e,to=on(z,id);ball(a.gun(0),to,mul([rnd(id,1)-.5,.35+rnd(id,2),.5*rnd(id,3)],7),(B-b+lead)/lead,1.7,home?AMBER:LEAF,rnd(id,7));const age=since(b);if(age>=0){if(home)shield(z,to,.25+age,AMBER);boom(to,age,z.w*(home?.07:.11),id,{n:50})}});
 }
 // The enemy is made of what is left over. q: how much of it is there, 0..1
+// Building, not fighting: nothing here may look like a weapon. Wide pale cones instead of thin red lines, and a glowing seam instead of an explosion
+function tow(a,b,on,size,seed){if(on<=0)return;push(TOW,a,size,{to:mix3(a,b,1.12),ink:BONE,a:on*.8,seed,d:Math.min(cam.depth(a),cam.depth(b))-.8});push(GLOW,a,size*.5,{ink:BONE,a:on*.5,d:near(a)});light(b,1.6*on,BONE)}
+function weld(at,age,size,seed){if(age<0||age>1.6)return;const k=Math.exp(-age*3.2);push(GLOW,at,size*(1.2+.8*k),{ink:HOT,a:.9*k,d:near(at,1.4)});light(at,1.5*k,HOT);sparks(at,age,seed+700,9,3.2,HOT)}
 function build(m,e,l,q){
 	const N=60,at=j=>{const f=j%6<3?0:j%6<5?1:2,u=.90*((j*.754878+.1)%1)-.45,v=.90*((j*.569840+.07)%1)-.45;return f===0?m.local(u,v,.52):f===1?m.local(.52,v,u):m.local(u,.53,v)},one=.10;m.a=ease((q-.86)/.14);const w=m.side*.24;
 	for(let j=0;j<N;j++){const due=(j+1)/N*.88,x=clamp((q-due+one)/one);if(x<=0||m.a>=1)continue;const f=j%6<3?0:j%6<5?1:2,to=at(j),a=rnd(j,41)*6.283,from=add(m.at,m.rings?[Math.cos(a)*m.w*.3,(j%2?1:-1)*m.w*1.5,Math.sin(a)*m.w*.3]:[Math.cos(a)*m.w*1.5,Math.sin(a)*m.w*1.0,-m.w*.4*rnd(j,42)]),z=ease(x),p=add(mix3(from,to,z),[Math.sin(a)*(1-z)*z*m.w*.6,-Math.cos(a)*(1-z)*z*m.w*.6,0]);
-		const s=ship(j%6===4?"hull-2":j%9===7?"engine-cap":"cube-panel",p,w*(.75+.5*rnd(j,43)),{roll:(1-z)*(3+4*rnd(j,44))*(j%2?1:-1)+(j%4)*Math.PI/2,amb:.34+.25*(1-z),lamps:0,glow:.8,a:1-m.a});if(z>.5){const g=(j%4)*Math.PI/2,c=Math.cos(g),n=Math.sin(g),h=s.h,E=f===1?mul(m.Z,-1):m.X,V=f===2?mul(m.Z,-1):m.Y,k=ease((z-.5)*2),lay=(a,b)=>{const q=mix3(a,b,k),l=Math.hypot(...q)||1;return mul(q,Math.hypot(...b)/l)};s.R=lay(s.R,mul(add(mul(E,c),V,n),s.w));s.U=lay(s.U,mul(add(mul(V,c),E,-n),h))}const age=(q-due)*32;if(age>=0&&age<.7){boom(to,age,m.w*.022,j,{n:14,life:.5})}}
-	// both ships weld: a beam each, on the newest piece
-	const j=clamp(Math.floor(q/.88*N),0,N-1),x=B%1,on=ramp(x,0,.08)*(1-ramp(x,.55,.8));if(q<.9){phaser(e.gun(1),at(j),on,0,m.w/62,.3);const y=(B+.5)%1;phaser(l.gun(1),at(Math.max(0,j-1)),ramp(y,0,.08)*(1-ramp(y,.55,.8)),0,m.w/62,.7,{ink:AMBER})}
+		const s=ship(j%6===4?"hull-2":j%9===7?"engine-cap":"cube-panel",p,w*(.75+.5*rnd(j,43)),{roll:(1-z)*(3+4*rnd(j,44))*(j%2?1:-1)+(j%4)*Math.PI/2,amb:.34+.25*(1-z),lamps:0,glow:.8,a:1-m.a});if(z>.5){const g=(j%4)*Math.PI/2,c=Math.cos(g),n=Math.sin(g),h=s.h,E=f===1?mul(m.Z,-1):m.X,V=f===2?mul(m.Z,-1):m.Y,k=ease((z-.5)*2),lay=(a,b)=>{const q=mix3(a,b,k),l=Math.hypot(...q)||1;return mul(q,Math.hypot(...b)/l)};s.R=lay(s.R,mul(add(mul(E,c),V,n),s.w));s.U=lay(s.U,mul(add(mul(V,c),E,-n),h))}
+		// a ship pulls it in with a tractor beam, the coffee ship one, the sauna bird the next, and it is welded where it lands
+		const from_=j&1?l:e,on=ramp(x,.45,.62)*(1-ramp(x,.93,1));tow(from_.gun(1),p,on,s.w*.62,rnd(j,45));weld(to,(q-due)*32,m.w*.05,j)}
 }
 // Who is there to shoot at: the mug, a mug in the making, or only each other
 function war(e,l,m,o,k=1){if(o.calm)return;if(o.quiet)return window_(m);if(!m)return spar(e,l,k);if(o.build!=null)return build(m,e,l,o.build);window_(m);foam(m);fight(e,l,m,NOTES===4,k)}
